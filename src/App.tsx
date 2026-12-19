@@ -265,7 +265,7 @@ export function App() {
         onClose={() => setLegalModalType(null)}
       />
 
-      <WhatsAppContact phoneNumber="+919876543210" />
+      <WhatsAppContact phoneNumber="+919058885998" />
     </div>
   );
 }

@@ -160,15 +160,15 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPrivacy, onOpenTerms, onNa
             <ul className="footer-contact-list">
               <li className="footer-contact-item">
                 <Phone size={16} className="footer-contact-icon" />
-                <a href="tel:+919876543210">+91 98765 43210</a>
+                <a href="tel:+919058885998">+91 9058885998</a>
               </li>
               <li className="footer-contact-item">
                 <Mail size={16} className="footer-contact-icon" />
-                <a href="mailto:info@inkspyraindustries.com">info@inkspyraindustries.com</a>
+                <a href="mailto:dev@inkspyra.in">dev@inkspyra.in</a>
               </li>
               <li className="footer-contact-item">
                 <MapPin size={16} className="footer-contact-icon" />
-                <span>New Delhi, India</span>
+                <span>First Floor, T-35/2, Gud Mandi, Gole Market, Rudrapur, Uttarakhand, 263153, India</span>
               </li>
             </ul>
             <div className="footer-badge-wrap">

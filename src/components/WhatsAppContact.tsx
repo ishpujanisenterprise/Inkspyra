@@ -5,7 +5,7 @@ interface WhatsAppContactProps {
   phoneNumber?: string; // Verified business number
 }
 
-export const WhatsAppContact: React.FC<WhatsAppContactProps> = ({ phoneNumber = '+919876543210' }) => {
+export const WhatsAppContact: React.FC<WhatsAppContactProps> = ({ phoneNumber = '+919058885998' }) => {
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
@@ -25,8 +25,7 @@ export const WhatsAppContact: React.FC<WhatsAppContactProps> = ({ phoneNumber = 
   if (!phoneNumber || !isVisible) return null;
 
   const cleanNumber = phoneNumber.replace(/[^0-9]/g, '');
-  const message = encodeURIComponent('Hello Inkspyra Industries, I would like to inquire about custom B2B manufacturing.');
-  const whatsappUrl = `https://wa.me/${cleanNumber}?text=${message}`;
+  const whatsappUrl = `https://wa.me/${cleanNumber}`;
 
   return (
     <aside className="whatsapp-floating-wrap" aria-label="WhatsApp Quick Contact">

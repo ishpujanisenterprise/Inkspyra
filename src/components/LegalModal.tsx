@@ -69,7 +69,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({ type, onClose }) => {
               </p>
               <h4>4. Inquiries</h4>
               <p>
-                For privacy or data inquiries, contact our desk at <strong>info@inkspyraindustries.com</strong>.
+                For privacy or data inquiries, contact our desk at <strong>dev@inkspyra.in</strong>.
               </p>
             </>
           ) : (
@@ -91,7 +91,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({ type, onClose }) => {
               </p>
               <h4>4. Contact</h4>
               <p>
-                For business terms queries, contact our operations desk at <strong>info@inkspyraindustries.com</strong>.
+                For business terms queries, contact our operations desk at <strong>dev@inkspyra.in</strong>.
               </p>
             </>
           )}
