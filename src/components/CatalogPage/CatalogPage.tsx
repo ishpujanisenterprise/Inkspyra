@@ -1,8 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ArrowRight, ChevronRight, MessageSquare } from 'lucide-react';
-import { CATALOG_CATEGORIES, type CatalogCategory, type CatalogProduct } from './catalogData';
-import { CategoryIcon } from './CategoryIcons';
+import { ArrowRight, ArrowUpRight, ChevronRight } from 'lucide-react';
+import {
+  CATALOG_CATEGORIES,
+  CATALOG_CRAFT_STEPS,
+  type CatalogCategory,
+  type CatalogProduct,
+} from './catalogData';
 import { Footer } from '../Footer';
+import { getProductUrl } from '../../data/productShowcases';
 import './CatalogPage.css';
 
 interface CatalogPageProps {
@@ -20,7 +25,6 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   onOpenPrivacy,
   onOpenTerms,
 }) => {
-  // Determine active category from query parameter, prop, or default to first category ('luxury-wedding')
   const [activeCategoryId, setActiveCategoryId] = useState<string>(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
@@ -36,15 +40,20 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   });
 
   const [isTransitioning, setIsTransitioning] = useState<boolean>(false);
-  const categoryContentRef = useRef<HTMLDivElement>(null);
+  const collectionRef = useRef<HTMLElement>(null);
+  const lookbookRef = useRef<HTMLElement>(null);
+  const tabRailRef = useRef<HTMLDivElement>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
 
-  // Sync state with URL popstate / query changes
+  // Sync active category with browser back/forward and query changes
   useEffect(() => {
     const handleUrlChange = () => {
       const params = new URLSearchParams(window.location.search);
       const queryCat = params.get('category');
       if (queryCat && CATALOG_CATEGORIES.some((c) => c.id === queryCat)) {
         setActiveCategoryId(queryCat);
+      } else {
+        setActiveCategoryId('luxury-wedding');
       }
     };
 
@@ -52,260 +61,752 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
     return () => window.removeEventListener('popstate', handleUrlChange);
   }, []);
 
-  // Update document title
+  // Update document title dynamically
   useEffect(() => {
     const currentCat = CATALOG_CATEGORIES.find((c) => c.id === activeCategoryId);
     const catName = currentCat ? currentCat.name : 'Collections';
     document.title = `${catName} — Product Catalog | INKSPYRA INDUSTRIES`;
   }, [activeCategoryId]);
 
+  // Keep active tab comfortably visible in horizontal mobile rail
+  useEffect(() => {
+    const rail = tabRailRef.current;
+    if (!rail) return;
+    const activeBtn = rail.querySelector<HTMLButtonElement>(
+      `[data-cat-id="${activeCategoryId}"]`
+    );
+    if (!activeBtn) return;
+
+    const railRect = rail.getBoundingClientRect();
+    const btnRect = activeBtn.getBoundingClientRect();
+    const offsetLeft =
+      btnRect.left - railRect.left + rail.scrollLeft - railRect.width / 2 + btnRect.width / 2;
+
+    rail.scrollTo({
+      left: Math.max(0, offsetLeft),
+      behavior: 'smooth',
+    });
+  }, [activeCategoryId]);
+
+  // Subtle reveal observer for editorial bands
+  useEffect(() => {
+    const root = pageRef.current;
+    if (!root) return;
+
+    const targets = root.querySelectorAll<HTMLElement>('[data-reveal]');
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReduced || typeof IntersectionObserver === 'undefined') {
+      targets.forEach((el) => el.classList.add('is-revealed'));
+      return;
+    }
+
+    const revealVisibleOrPassed = () => {
+      targets.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight * 0.98) {
+          el.classList.add('is-revealed');
+        }
+      });
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-revealed');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.04, rootMargin: '0px 0px -10px 0px' }
+    );
+
+    targets.forEach((el) => observer.observe(el));
+    revealVisibleOrPassed();
+    window.addEventListener('scroll', revealVisibleOrPassed, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', revealVisibleOrPassed);
+    };
+  }, []);
+
   const activeCategory: CatalogCategory =
     CATALOG_CATEGORIES.find((c) => c.id === activeCategoryId) || CATALOG_CATEGORIES[0];
 
-  const handleCategorySelect = (categoryId: string) => {
-    if (categoryId === activeCategoryId) return;
+  const handleCategorySelect = (categoryId: string, scrollToShowcase = false) => {
+    if (categoryId === activeCategoryId && !scrollToShowcase) return;
 
-    setIsTransitioning(true);
-    setActiveCategoryId(categoryId);
+    if (categoryId !== activeCategoryId) {
+      setIsTransitioning(true);
+      setActiveCategoryId(categoryId);
 
-    // Update URL query parameter without full reload
-    const newUrl = `/catalog?category=${categoryId}`;
-    window.history.pushState({ category: categoryId }, '', newUrl);
+      const newUrl = `/catalog?category=${categoryId}`;
+      window.history.pushState({ category: categoryId }, '', newUrl);
 
-    setTimeout(() => {
-      setIsTransitioning(false);
-    }, 280);
+      window.setTimeout(() => {
+        setIsTransitioning(false);
+      }, 240);
+    }
 
-    // Gentle scroll to category content if viewed below banner
-    if (categoryContentRef.current) {
-      const rect = categoryContentRef.current.getBoundingClientRect();
-      if (rect.top < 120) {
-        categoryContentRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+    if (scrollToShowcase && collectionRef.current) {
+      const top =
+        collectionRef.current.getBoundingClientRect().top + window.scrollY - 126;
+      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
     }
   };
 
-  const handleProductClick = (product: CatalogProduct) => {
-    onOpenQuote(`${activeCategory.name} — ${product.title}`);
+  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let nextIndex = -1;
+    if (e.key === 'ArrowRight') nextIndex = (index + 1) % CATALOG_CATEGORIES.length;
+    if (e.key === 'ArrowLeft')
+      nextIndex = (index - 1 + CATALOG_CATEGORIES.length) % CATALOG_CATEGORIES.length;
+    if (e.key === 'Home') nextIndex = 0;
+    if (e.key === 'End') nextIndex = CATALOG_CATEGORIES.length - 1;
+
+    if (nextIndex >= 0) {
+      e.preventDefault();
+      const target = CATALOG_CATEGORIES[nextIndex];
+      handleCategorySelect(target.id, false);
+      const nextBtn = tabRailRef.current?.querySelector<HTMLButtonElement>(
+        `[data-cat-id="${target.id}"]`
+      );
+      nextBtn?.focus();
+    }
   };
 
+  const handleProductClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    product: CatalogProduct
+  ) => {
+    e.preventDefault();
+    onNavigate(getProductUrl(activeCategory.id, product.id));
+  };
+
+  const scrollToLookbook = () => {
+    if (!lookbookRef.current) return;
+    const top =
+      lookbookRef.current.getBoundingClientRect().top + window.scrollY - 126;
+    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  };
+
+  // Convenience references for the curated asymmetric 7-collection lookbook
+  const [wedding, corporate, packaging, mdf, acrylic, signage, custom] = CATALOG_CATEGORIES;
+
   return (
-    <div className="catalog-page-wrapper" id="catalog-top">
+    <div className="showroom-page" id="catalog-top" ref={pageRef}>
       {/* =========================================================================
-          1. HERO BANNER — Wide, Luxurious Editorial Composition
+          1. EDITORIAL SHOWROOM HERO
           ========================================================================= */}
-      <section className="catalog-hero-banner" aria-label="Catalog Overview Banner">
-        <div className="catalog-hero-container">
-          {/* Left Column: Editorial Proposition */}
-          <div className="catalog-hero-content-col">
-            <div className="catalog-eyebrow-container">
-              <span className="catalog-eyebrow-line"></span>
-              <span className="catalog-eyebrow-text">OUR CATALOG</span>
-              <span className="catalog-eyebrow-line"></span>
-            </div>
+      <section className="showroom-hero" aria-label="Inkspyra Catalog Introduction">
+        <div className="showroom-container">
+          <div className="showroom-hero-grid">
+            {/* Editorial Copy Column */}
+            <div className="showroom-hero-copy">
+              <p className="showroom-eyebrow">
+                <span className="showroom-eyebrow-rule" aria-hidden="true" />
+                <span>Inkspyra Atelier &middot; Digital Showroom</span>
+              </p>
 
-            <h1 className="catalog-hero-headline">
-              <span className="hero-navy-title">Curated Collections </span>
-              <span className="hero-maroon-italic">for Every Occasion</span>
-            </h1>
+              <h1 className="showroom-hero-title">
+                Crafted to Impress.
+                <br />
+                <em>Designed to Be Remembered.</em>
+              </h1>
 
-            <p className="catalog-hero-description">
-              Bespoke packaging, décor, and display solutions crafted with precision and premium materials.
-            </p>
-          </div>
+              <p className="showroom-hero-lead">
+                Discover extraordinary packaging, bespoke gifting and thoughtfully crafted
+                creations that transform every occasion into an experience.
+              </p>
 
-          {/* Right Column: Photorealistic Luxury MDF Box Composition */}
-          <div className="catalog-hero-visual-col">
-            <div className="catalog-hero-image-wrap">
-              <img
-                src="/images/catalog-hero-box.jpg"
-                alt="INKSPYRA luxury laser-cut MDF gift box with burgundy satin ribbon on silk velvet"
-                className="catalog-hero-img"
-                width={700}
-                height={400}
-                loading="eager"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* =========================================================================
-          2. HORIZONTAL CATEGORY NAVIGATION — 7 Refined Tiles
-          ========================================================================= */}
-      <section className="catalog-category-nav-section" aria-label="Product Categories Navigation">
-        <div className="catalog-container">
-          <div className="category-tiles-grid" role="tablist" aria-label="Catalog Categories">
-            {CATALOG_CATEGORIES.map((cat) => {
-              const isActive = cat.id === activeCategoryId;
-              return (
+              <div className="showroom-hero-actions">
                 <button
-                  key={cat.id}
-                  role="tab"
-                  aria-selected={isActive}
-                  aria-controls={`catalog-panel-${cat.id}`}
-                  id={`catalog-tab-${cat.id}`}
-                  className={`category-nav-tile ${isActive ? 'category-nav-tile-active' : ''}`}
-                  onClick={() => handleCategorySelect(cat.id)}
+                  type="button"
+                  className="showroom-btn-primary"
+                  onClick={scrollToLookbook}
                 >
-                  <div className="category-tile-icon-wrap" aria-hidden="true">
-                    <CategoryIcon type={cat.iconType} size={28} />
-                  </div>
-                  <span className="category-tile-name">{cat.name}</span>
+                  <span>Explore Collections</span>
+                  <ArrowRight size={16} strokeWidth={1.8} />
                 </button>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* =========================================================================
-          3. BREADCRUMBS
-          ========================================================================= */}
-      <div className="catalog-breadcrumbs-bar">
-        <div className="catalog-container">
-          <nav className="catalog-breadcrumbs-nav" aria-label="Breadcrumb">
-            <ol className="breadcrumbs-list">
-              <li>
                 <button
-                  onClick={() => onNavigate('/')}
-                  className="breadcrumb-link"
-                  aria-label="Go to Homepage"
+                  type="button"
+                  className="showroom-link-subtle"
+                  onClick={() => onOpenQuote('Bespoke Catalog Consultation')}
                 >
-                  Home
-                </button>
-              </li>
-              <li className="breadcrumb-separator" aria-hidden="true">
-                <ChevronRight size={14} />
-              </li>
-              <li>
-                <button
-                  onClick={() => handleCategorySelect('luxury-wedding')}
-                  className="breadcrumb-link"
-                >
-                  Catalog
-                </button>
-              </li>
-              <li className="breadcrumb-separator" aria-hidden="true">
-                <ChevronRight size={14} />
-              </li>
-              <li className="breadcrumb-current" aria-current="page">
-                {activeCategory.name}
-              </li>
-            </ol>
-          </nav>
-        </div>
-      </div>
-
-      {/* =========================================================================
-          4. CATEGORY CONTENT & PRODUCT CARDS
-          ========================================================================= */}
-      <section
-        ref={categoryContentRef}
-        id={`catalog-panel-${activeCategory.id}`}
-        role="tabpanel"
-        aria-labelledby={`catalog-tab-${activeCategory.id}`}
-        className={`catalog-content-section ${isTransitioning ? 'is-fading' : 'is-visible'}`}
-      >
-        <div className="catalog-container">
-          {/* Category Header */}
-          <div className="catalog-section-header">
-            <div className="category-header-eyebrow-wrap">
-              <span className="category-header-line"></span>
-              <span className="category-header-eyebrow">{activeCategory.eyebrow}</span>
-              <span className="category-header-line"></span>
-            </div>
-
-            <h2 className="catalog-section-title">
-              <span className="title-prefix">{activeCategory.headingPrefix} </span>
-              <span className="title-highlight">{activeCategory.headingHighlight}</span>
-            </h2>
-
-            <p className="catalog-section-description">
-              {activeCategory.description}
-            </p>
-          </div>
-
-          {/* Product Cards Grid: 3 columns desktop, 2 tablet, 1 mobile */}
-          <div className="catalog-products-grid">
-            {activeCategory.products.map((product, idx) => (
-              <article
-                key={product.id}
-                className="catalog-product-card"
-                style={{ animationDelay: `${idx * 60}ms` }}
-                onClick={() => handleProductClick(product)}
-                role="button"
-                tabIndex={0}
-                aria-label={`${product.title} — Request a B2B Quote`}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    handleProductClick(product);
-                  }
-                }}
-              >
-                {/* Image Frame with Smooth Zoom on Hover */}
-                <div className="product-card-image-wrap">
-                  <img
-                    src={product.image}
-                    alt={product.alt}
-                    width={480}
-                    height={300}
-                    loading={idx < 6 ? 'eager' : 'lazy'}
-                    className="product-card-img"
-                  />
-                  {/* Subtle Top-Left Category Tag */}
-                  <span className="product-category-tag">{product.categoryLabel}</span>
-                </div>
-
-                {/* Card Bottom Bar: Title & Circular Burgundy Arrow Button */}
-                <div className="product-card-footer">
-                  <div className="product-card-text">
-                    <h3 className="product-card-title">{product.title}</h3>
-                    <p className="product-card-description">{product.description}</p>
-                  </div>
-                  <div className="product-card-action-btn" aria-hidden="true">
-                    <ArrowRight size={17} color="#FFFFFF" strokeWidth={2.2} />
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-
-          {/* Category 7 Bonus: Custom Solutions Dedicated Enquiry Banner */}
-          {activeCategory.id === 'custom-solutions' && (
-            <div className="custom-project-inquiry-banner">
-              <div className="custom-banner-content">
-                <div className="custom-banner-icon-badge" aria-hidden="true">
-                  <MessageSquare size={28} color="#D8A858" />
-                </div>
-                <div className="custom-banner-text">
-                  <h3 className="custom-banner-heading">Have Something Specific in Mind?</h3>
-                  <p className="custom-banner-sub">
-                    Share your concept with us. Our team can help transform your requirements into a custom-made product.
-                  </p>
-                </div>
-                <button
-                  onClick={() => onOpenQuote('Custom Bespoke Project')}
-                  className="custom-banner-cta-btn"
-                  id="catalog-discuss-custom-btn"
-                  aria-label="Discuss Your Custom Project"
-                >
-                  <span>Discuss Your Custom Project</span>
-                  <ArrowRight size={16} />
+                  <span>Request a Custom Brief</span>
+                  <ArrowUpRight size={15} strokeWidth={1.75} />
                 </button>
               </div>
+
+              <dl className="showroom-hero-index" aria-label="Catalog Overview">
+                <div>
+                  <dt>Collections</dt>
+                  <dd>07 Curated Lines</dd>
+                </div>
+                <div>
+                  <dt>Craft</dt>
+                  <dd>MDF &middot; Acrylic &middot; Rigid</dd>
+                </div>
+                <div>
+                  <dt>Production</dt>
+                  <dd>Made to Order</dd>
+                </div>
+              </dl>
             </div>
-          )}
+
+            {/* Signature Editorial Photography Composition */}
+            <div className="showroom-hero-media">
+              <figure className="showroom-hero-plate-main">
+                <div className="showroom-hero-img-frame">
+                  <img
+                    src="/images/hero-luxury-boxes.jpg"
+                    alt="Inkspyra cream laser-cut dry fruit presentation box beside a deep navy rigid hamper on marble"
+                    width={1200}
+                    height={896}
+                    loading="eager"
+                    fetchPriority="high"
+                  />
+                </div>
+                <figcaption className="showroom-plate-caption">
+                  <span>Plate 01</span>
+                  <span>Laser-Cut Presentation &amp; Rigid Hampers</span>
+                </figcaption>
+              </figure>
+
+              <figure className="showroom-hero-plate-inset" aria-hidden="true">
+                <img
+                  src="/images/catalog-laser-cut-decorative-box.jpg"
+                  alt=""
+                  width={1200}
+                  height={896}
+                  loading="eager"
+                />
+              </figure>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* Global Footer */}
-      <Footer
-        onOpenPrivacy={onOpenPrivacy}
-        onOpenTerms={onOpenTerms}
-        onNavigate={onNavigate}
-      />
+      {/* =========================================================================
+          2 & 3. COLLECTION SHELL — Scopes Sticky Rail to Active Collection Gallery
+          (Releases naturally before Lookbook, Craftsmanship & Footer)
+          ========================================================================= */}
+      <div className="showroom-collection-shell">
+        <nav
+          className="showroom-sticky-nav"
+          aria-label="Product Collections"
+        >
+          <div className="showroom-container showroom-sticky-inner">
+            <div
+              className="showroom-tab-rail"
+              role="tablist"
+              aria-label="Inkspyra Catalog Collections"
+              ref={tabRailRef}
+            >
+              {CATALOG_CATEGORIES.map((cat, idx) => {
+                const isActive = cat.id === activeCategoryId;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    role="tab"
+                    data-cat-id={cat.id}
+                    aria-selected={isActive}
+                    aria-controls={`catalog-panel-${cat.id}`}
+                    id={`catalog-tab-${cat.id}`}
+                    tabIndex={isActive ? 0 : -1}
+                    className={`showroom-tab ${isActive ? 'is-active' : ''}`}
+                    onClick={() => handleCategorySelect(cat.id, true)}
+                    onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                  >
+                    <span className="showroom-tab-num">{cat.index}</span>
+                    <span className="showroom-tab-label">{cat.shortName}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              className="showroom-rail-index-link"
+              onClick={scrollToLookbook}
+            >
+              <span>Lookbook</span>
+              <ArrowRight size={13} strokeWidth={1.8} />
+            </button>
+          </div>
+        </nav>
+
+        {/* =========================================================================
+          3. ACTIVE COLLECTION SHOWCASE (Dynamic Editorial Gallery)
+          ========================================================================= */}
+        <section
+          ref={collectionRef}
+          id={`catalog-panel-${activeCategory.id}`}
+          role="tabpanel"
+          aria-labelledby={`catalog-tab-${activeCategory.id}`}
+          className={`showroom-active-section ${isTransitioning ? 'is-fading' : 'is-visible'}`}
+        >
+          <div className="showroom-container">
+            {/* Quiet Editorial Breadcrumb */}
+            <nav className="showroom-breadcrumbs" aria-label="Breadcrumb">
+              <ol>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('/')}
+                    className="showroom-crumb-link"
+                  >
+                    Home
+                  </button>
+                </li>
+                <li aria-hidden="true" className="showroom-crumb-sep">
+                  <ChevronRight size={12} />
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => handleCategorySelect('luxury-wedding', true)}
+                    className="showroom-crumb-link"
+                  >
+                    Catalog
+                  </button>
+                </li>
+                <li aria-hidden="true" className="showroom-crumb-sep">
+                  <ChevronRight size={12} />
+                </li>
+                <li aria-current="page" className="showroom-crumb-current">
+                  {activeCategory.name}
+                </li>
+              </ol>
+            </nav>
+
+            {/* Editorial Spread Header */}
+            <div className="showroom-collection-header">
+              <div className="showroom-collection-meta">
+                <span className="showroom-collection-num" aria-hidden="true">
+                  {activeCategory.index}
+                </span>
+                <p className="showroom-eyebrow">
+                  <span className="showroom-eyebrow-rule" aria-hidden="true" />
+                  <span>{activeCategory.eyebrow}</span>
+                </p>
+                <h2 className="showroom-collection-title">
+                  {activeCategory.headingPrefix}{' '}
+                  <em>{activeCategory.headingHighlight}</em>
+                </h2>
+                <p className="showroom-collection-tagline">{activeCategory.tagline}</p>
+                <p className="showroom-collection-desc">{activeCategory.description}</p>
+
+                <div className="showroom-collection-actions">
+                  <button
+                    type="button"
+                    className="showroom-btn-primary"
+                    onClick={() => onOpenQuote(activeCategory.name)}
+                  >
+                    <span>Request Collection Quote</span>
+                    <ArrowRight size={15} strokeWidth={1.8} />
+                  </button>
+                  <span className="showroom-collection-count">
+                    {String(activeCategory.products.length).padStart(2, '0')} Pieces &middot;{' '}
+                    {activeCategory.materialNote}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Curated Gallery Monograph Plates */}
+            <div
+              className={`showroom-gallery-grid ${activeCategory.products.length === 6 ? 'is-six-up' : 'is-eight-up'
+                }`}
+            >
+              {activeCategory.products.map((product, idx) => {
+                const isEditorialWide =
+                  activeCategory.products.length === 6
+                    ? idx === 0 || idx === 3 || idx === 4
+                    : idx === 0;
+                const productUrl = getProductUrl(activeCategory.id, product.id);
+                return (
+                  <a
+                    key={product.id}
+                    href={productUrl}
+                    className={`showroom-plate ${isEditorialWide ? 'showroom-plate-wide' : ''}`}
+                    style={{ animationDelay: `${idx * 55}ms` }}
+                    onClick={(e) => handleProductClick(e, product)}
+                    aria-label={`View ${product.title} showcase and gallery`}
+                  >
+                    <div className="showroom-plate-media">
+                      <img
+                        src={product.image}
+                        alt={product.alt}
+                        width={1200}
+                        height={896}
+                        loading={idx < 3 ? 'eager' : 'lazy'}
+                      />
+                    </div>
+
+                    <div className="showroom-plate-body">
+                      <div className="showroom-plate-toprow">
+                        <span className="showroom-plate-index">
+                          {String(idx + 1).padStart(2, '0')} &mdash; {product.categoryLabel}
+                        </span>
+                        <span className="showroom-plate-enquire" aria-hidden="true">
+                          <span>View</span>
+                          <ArrowUpRight size={14} strokeWidth={1.8} />
+                        </span>
+                      </div>
+                      <h3 className="showroom-plate-title">{product.title}</h3>
+                      <p className="showroom-plate-desc">{product.description}</p>
+                    </div>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      </div>
+
+          {/* =========================================================================
+          4. THE SEVEN COLLECTIONS — Editorial Lookbook Directory (Linen Band)
+          Asymmetrical magazine-inspired rhythm (no repetitive card grid)
+          ========================================================================= */}
+  <section
+    className="showroom-lookbook"
+    id="all-collections"
+    ref={lookbookRef}
+    aria-label="All Seven Inkspyra Collections"
+  >
+    <div className="showroom-container">
+      <div className="showroom-lookbook-header" data-reveal>
+        <div>
+          <p className="showroom-eyebrow">
+            <span className="showroom-eyebrow-rule" aria-hidden="true" />
+            <span>Collection Index &middot; 01 &mdash; 07</span>
+          </p>
+          <h2 className="showroom-section-heading">
+            Seven Expressions of <em>Craftsmanship</em>
+          </h2>
+        </div>
+        <p className="showroom-lookbook-note">
+          Each line is engineered and finished in-house — select any collection to
+          inspect individual pieces or initiate a custom specification.
+        </p>
+      </div>
+
+      {/* SPREAD 01: Luxury Wedding — Wide Horizontal Editorial Feature */}
+      <article
+        className={`lookbook-spread-wide ${activeCategoryId === wedding.id ? 'is-current' : ''}`}
+        data-reveal
+      >
+        <div className="lookbook-spread-media">
+          <img
+            src={wedding.coverImage}
+            alt={wedding.coverAlt}
+            width={1200}
+            height={896}
+            loading="lazy"
+          />
+        </div>
+        <div className="lookbook-spread-copy">
+          <span className="lookbook-index">{wedding.index}</span>
+          <h3 className="lookbook-title">{wedding.name}</h3>
+          <p className="lookbook-tagline">{wedding.tagline}</p>
+          <p className="lookbook-desc">{wedding.description}</p>
+          <button
+            type="button"
+            className="lookbook-cta"
+            onClick={() => handleCategorySelect(wedding.id, true)}
+          >
+            <span>Explore Collection</span>
+            <ArrowRight size={15} strokeWidth={1.75} />
+          </button>
+        </div>
+      </article>
+
+      {/* SPREAD 02 & 03: Corporate Gifting & Premium Packaging — Asymmetric Diptych */}
+      <div className="lookbook-diptych" data-reveal>
+        <article
+          className={`lookbook-diptych-item is-wide ${activeCategoryId === corporate.id ? 'is-current' : ''}`}
+        >
+          <div className="lookbook-diptych-media">
+            <img
+              src={corporate.coverImage}
+              alt={corporate.coverAlt}
+              width={1200}
+              height={896}
+              loading="lazy"
+            />
+          </div>
+          <div className="lookbook-diptych-copy">
+            <span className="lookbook-index">{corporate.index}</span>
+            <h3 className="lookbook-title">{corporate.name}</h3>
+            <p className="lookbook-tagline">{corporate.tagline}</p>
+            <button
+              type="button"
+              className="lookbook-cta"
+              onClick={() => handleCategorySelect(corporate.id, true)}
+            >
+              <span>Discover More</span>
+              <ArrowRight size={15} strokeWidth={1.75} />
+            </button>
+          </div>
+        </article>
+
+        <article
+          className={`lookbook-diptych-item is-tall ${activeCategoryId === packaging.id ? 'is-current' : ''}`}
+        >
+          <div className="lookbook-diptych-media">
+            <img
+              src={packaging.coverImage}
+              alt={packaging.coverAlt}
+              width={1200}
+              height={896}
+              loading="lazy"
+            />
+          </div>
+          <div className="lookbook-diptych-copy">
+            <span className="lookbook-index">{packaging.index}</span>
+            <h3 className="lookbook-title">{packaging.name}</h3>
+            <p className="lookbook-tagline">{packaging.tagline}</p>
+            <button
+              type="button"
+              className="lookbook-cta"
+              onClick={() => handleCategorySelect(packaging.id, true)}
+            >
+              <span>Discover More</span>
+              <ArrowRight size={15} strokeWidth={1.75} />
+            </button>
+          </div>
+        </article>
+      </div>
+
+      {/* SPREAD 04: MDF Creations — Reversed Architectural Split */}
+      <article
+        className={`lookbook-spread-wide is-reversed ${activeCategoryId === mdf.id ? 'is-current' : ''}`}
+        data-reveal
+      >
+        <div className="lookbook-spread-media">
+          <img
+            src={mdf.coverImage}
+            alt={mdf.coverAlt}
+            width={1200}
+            height={896}
+            loading="lazy"
+          />
+        </div>
+        <div className="lookbook-spread-copy">
+          <span className="lookbook-index">{mdf.index}</span>
+          <h3 className="lookbook-title">{mdf.name}</h3>
+          <p className="lookbook-tagline">{mdf.tagline}</p>
+          <p className="lookbook-desc">{mdf.description}</p>
+          <button
+            type="button"
+            className="lookbook-cta"
+            onClick={() => handleCategorySelect(mdf.id, true)}
+          >
+            <span>Explore Collection</span>
+            <ArrowRight size={15} strokeWidth={1.75} />
+          </button>
+        </div>
+      </article>
+
+      {/* SPREAD 05 & 06: Acrylic Creations & Displays & Signage — Balanced Diptych */}
+      <div className="lookbook-diptych is-flipped" data-reveal>
+        <article
+          className={`lookbook-diptych-item is-tall ${activeCategoryId === acrylic.id ? 'is-current' : ''}`}
+        >
+          <div className="lookbook-diptych-media">
+            <img
+              src={acrylic.coverImage}
+              alt={acrylic.coverAlt}
+              width={1200}
+              height={896}
+              loading="lazy"
+            />
+          </div>
+          <div className="lookbook-diptych-copy">
+            <span className="lookbook-index">{acrylic.index}</span>
+            <h3 className="lookbook-title">{acrylic.name}</h3>
+            <p className="lookbook-tagline">{acrylic.tagline}</p>
+            <button
+              type="button"
+              className="lookbook-cta"
+              onClick={() => handleCategorySelect(acrylic.id, true)}
+            >
+              <span>Discover More</span>
+              <ArrowRight size={15} strokeWidth={1.75} />
+            </button>
+          </div>
+        </article>
+
+        <article
+          className={`lookbook-diptych-item is-wide ${activeCategoryId === signage.id ? 'is-current' : ''}`}
+        >
+          <div className="lookbook-diptych-media">
+            <img
+              src={signage.coverImage}
+              alt={signage.coverAlt}
+              width={1200}
+              height={896}
+              loading="lazy"
+            />
+          </div>
+          <div className="lookbook-diptych-copy">
+            <span className="lookbook-index">{signage.index}</span>
+            <h3 className="lookbook-title">{signage.name}</h3>
+            <p className="lookbook-tagline">{signage.tagline}</p>
+            <button
+              type="button"
+              className="lookbook-cta"
+              onClick={() => handleCategorySelect(signage.id, true)}
+            >
+              <span>Discover More</span>
+              <ArrowRight size={15} strokeWidth={1.75} />
+            </button>
+          </div>
+        </article>
+      </div>
+
+      {/* SPREAD 07: Custom Solutions — Monumental Finale Plate */}
+      <article
+        className={`lookbook-spread-finale ${activeCategoryId === custom.id ? 'is-current' : ''}`}
+        data-reveal
+      >
+        <div className="lookbook-finale-media">
+          <img
+            src={custom.coverImage}
+            alt={custom.coverAlt}
+            width={1200}
+            height={896}
+            loading="lazy"
+          />
+        </div>
+        <div className="lookbook-finale-copy">
+          <span className="lookbook-index">{custom.index} &middot; Made to Order</span>
+          <h3 className="lookbook-title">{custom.name}</h3>
+          <p className="lookbook-tagline">{custom.tagline}</p>
+          <p className="lookbook-desc">{custom.description}</p>
+          <div className="lookbook-finale-actions">
+            <button
+              type="button"
+              className="lookbook-cta"
+              onClick={() => handleCategorySelect(custom.id, true)}
+            >
+              <span>Explore Custom Line</span>
+              <ArrowRight size={15} strokeWidth={1.75} />
+            </button>
+            <button
+              type="button"
+              className="showroom-link-subtle"
+              onClick={() => onOpenQuote('Custom Bespoke Project')}
+            >
+              <span>Start a Custom Brief</span>
+              <ArrowUpRight size={15} strokeWidth={1.75} />
+            </button>
+          </div>
+        </div>
+      </article>
     </div>
-  );
+  </section>
+
+  {/* =========================================================================
+          5. CRAFTSMANSHIP & ATELIER STORYTELLING
+          ========================================================================= */}
+  <section className="showroom-craft" aria-label="Inkspyra Craftsmanship Process">
+    <div className="showroom-container">
+      <div className="showroom-craft-layout">
+        <div className="showroom-craft-intro" data-reveal>
+          <p className="showroom-eyebrow">
+            <span className="showroom-eyebrow-rule" aria-hidden="true" />
+            <span>Inside the Atelier</span>
+          </p>
+          <h2 className="showroom-section-heading">
+            Precision at Every <em>Millimetre</em>
+          </h2>
+          <p className="showroom-craft-lead">
+            Every box, plaque, hamper, and architectural fixture moves through our own
+            floor — from CAD blueprint and laser joinery to hand assembly and final
+            quality sign-off.
+          </p>
+          <p className="showroom-craft-hint" aria-hidden="true">
+            Swipe to explore the studio &rarr;
+          </p>
+        </div>
+
+        <div className="showroom-craft-grid" data-reveal>
+          {CATALOG_CRAFT_STEPS.map((step) => (
+            <figure key={step.index} className="showroom-craft-card">
+              <div className="showroom-craft-img">
+                <img
+                  src={step.image}
+                  alt={step.alt}
+                  width={1200}
+                  height={896}
+                  loading="lazy"
+                />
+              </div>
+              <figcaption className="showroom-craft-caption">
+                <span className="showroom-craft-num">{step.index}</span>
+                <h3>{step.title}</h3>
+                <p>{step.caption}</p>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {/* =========================================================================
+          6. BESPOKE COMMISSIONS & CLOSING B2B CTA (Seamless Transition into Footer)
+          ========================================================================= */}
+  <section className="showroom-closing" aria-label="Bespoke Enquiries and B2B Quotations">
+    <div className="showroom-container">
+      <div className="showroom-closing-inner" data-reveal>
+        <p className="showroom-eyebrow is-light">
+          <span className="showroom-eyebrow-rule" aria-hidden="true" />
+          <span>Bespoke &amp; Bulk Commissions</span>
+        </p>
+        <h2 className="showroom-closing-title">
+          Have Something Specific in <em>Mind?</em>
+        </h2>
+        <p className="showroom-closing-copy">
+          Share your dimensions, material preferences, branding, or occasion timeline.
+          Our production desk turns bespoke concepts into finished collections ready
+          for pan-India dispatch.
+        </p>
+        <div className="showroom-closing-actions">
+          <button
+            type="button"
+            className="showroom-btn-light"
+            id="catalog-discuss-custom-btn"
+            onClick={() => onOpenQuote('Custom Bespoke Project')}
+          >
+            <span>Request a Bulk B2B Quote</span>
+            <ArrowRight size={16} strokeWidth={1.8} />
+          </button>
+          <a
+            href="https://wa.me/919058885998"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="showroom-link-light"
+          >
+            <span>Speak on WhatsApp</span>
+            <ArrowUpRight size={15} strokeWidth={1.75} />
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {/* Existing Global Footer (Preserved Intact) */ }
+  <Footer
+    onOpenPrivacy={onOpenPrivacy}
+    onOpenTerms={onOpenTerms}
+    onNavigate={onNavigate}
+  />
+      </div >
+      );
 };

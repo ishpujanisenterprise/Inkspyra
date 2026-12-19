@@ -9,26 +9,67 @@ export interface CatalogProduct {
 
 export interface CatalogCategory {
   id: string;
+  index: string;
   name: string;
   shortName: string;
   eyebrow: string;
+  tagline: string;
   headingPrefix: string;
   headingHighlight: string;
   headingSuffix?: string;
   description: string;
+  coverImage: string;
+  coverAlt: string;
+  materialNote: string;
   iconType: 'rings' | 'gift' | 'packaging' | 'mdf' | 'acrylic' | 'signage' | 'star';
   products: CatalogProduct[];
 }
 
+export const CATALOG_CRAFT_STEPS = [
+  {
+    index: '01',
+    title: 'Design & Prototyping',
+    caption: 'Bespoke CAD structural layouts, compartment planning, and material pairing tailored to your brief.',
+    image: '/images/proc-design.jpg',
+    alt: 'Inkspyra design desk with custom packaging blueprints and material swatches',
+  },
+  {
+    index: '02',
+    title: 'Precision Laser Cutting',
+    caption: 'Clean architectural edges, intricate fretwork, and sharp brand engraving across fine MDF and wood.',
+    image: '/images/proc-laser.jpg',
+    alt: 'Precision CNC laser cutting intricate geometric patterns in MDF',
+  },
+  {
+    index: '03',
+    title: 'Acrylic Fabrication',
+    caption: 'Optical-grade cast acrylic shaped with flame-polished clarity, heat bending, and crisp detailing.',
+    image: '/images/proc-acrylic.jpg',
+    alt: 'Custom clear acrylic fabrication and edge polishing workshop',
+  },
+  {
+    index: '04',
+    title: 'Finishing & Quality Check',
+    caption: 'Hand-assembled hardware, satin pulls, and piece-by-piece inspection prior to pan-India dispatch.',
+    image: '/images/proc-quality.jpg',
+    alt: 'Quality inspection of finished luxury gift boxes before dispatch',
+  },
+];
+
 export const CATALOG_CATEGORIES: CatalogCategory[] = [
   {
     id: 'luxury-wedding',
+    index: '01',
     name: 'Luxury Wedding Collections',
     shortName: 'Wedding',
     eyebrow: 'LUXURY WEDDING COLLECTIONS',
+    tagline: 'Made for Moments That Last Forever.',
     headingPrefix: 'Elegant Creations for',
     headingHighlight: 'Your Special Day',
-    description: 'Premium wedding packaging, hampers, and décor solutions that add a touch of elegance to every celebration.',
+    description: 'Premium wedding packaging, hampers, and décor solutions crafted to honour every celebration with quiet grandeur.',
+    coverImage: '/images/cat-wedding.jpg',
+    coverAlt: 'Luxury gold filigree laser-cut wedding invitation boxes resting on cream linen with almonds',
+    materialNote: 'Velvet · Filigree Brass Finish · Precision MDF',
     iconType: 'rings',
     products: [
       {
@@ -36,59 +77,64 @@ export const CATALOG_CATEGORIES: CatalogCategory[] = [
         title: 'Wedding Invitation Boxes',
         categoryLabel: 'Luxury Wedding',
         description: 'Premium MDF invitation boxes with intricate laser-cut patterns, personalised names and wedding details.',
-        image: '/images/catalog-wedding-invitation-box.jpg',
-        alt: 'Bespoke laser cut wedding invitation box with intricate floral fretwork and Inkspyra gold crest'
+        image: '/images/cat-wedding.jpg',
+        alt: 'Bespoke gold filigree laser-cut wedding invitation box with personalised crest'
       },
       {
         id: 'wedding-hampers',
         title: 'Wedding Hampers',
         categoryLabel: 'Luxury Wedding',
         description: 'Luxury dry-fruit hampers with custom compartment gift boxes and premium wedding presentation.',
-        image: '/images/catalog-wedding-hampers.jpg',
-        alt: 'Opened luxury wedding hamper with glass jars and Inkspyra branded lid'
+        image: '/images/catalog-premium-dry-fruit-box.jpg',
+        alt: 'Four-compartment luxury wood dry-fruit wedding hamper tied with burgundy satin ribbon'
       },
       {
         id: 'return-gift-packaging',
         title: 'Return Gift Packaging',
         categoryLabel: 'Luxury Wedding',
         description: 'Decorative return gift boxes and personalised guest gifting solutions in elegant laser-cut designs.',
-        image: '/images/catalog-return-gift-packaging.jpg',
-        alt: 'Lantern-style laser cut MDF return gift packaging with satin ribbons'
+        image: '/images/catalog-laser-cut-decorative-box.jpg',
+        alt: 'Intricate glowing laser-cut MDF keepsake return gift box on ivory velvet'
       },
       {
         id: 'ceremonial-trays-platters',
         title: 'Ceremonial Trays & Platters',
         categoryLabel: 'Luxury Wedding',
         description: 'MDF decorative serving and presentation trays for ritual offerings and premium event styling.',
-        image: '/images/catalog-ceremonial-trays.jpg',
-        alt: 'Laser cut wooden ceremonial serving tray with intricate filigree side handles'
+        image: '/images/hero-luxury-packaging.png',
+        alt: 'Laser-cut wooden dry-fruit presentation tray paired with a navy hamper box on marble'
       },
       {
         id: 'event-decor-table-elements',
         title: 'Event Décor & Table Elements',
         categoryLabel: 'Luxury Wedding',
-        description: 'Arched crystal acrylic table numbers, illuminated bases, and custom event styling elements.',
-        image: '/images/catalog-event-decor-elements.jpg',
-        alt: 'Arch shaped acrylic table number with floral engraving on illuminated wooden stand'
+        description: 'Mirrored acrylic centerpieces, illuminated bases, table markers, and custom event styling elements.',
+        image: '/images/acrylic-decor.jpg',
+        alt: 'Laser-cut gold mirror acrylic celebratory table centerpiece styled with neutral florals'
       },
       {
         id: 'custom-wedding-sets',
         title: 'Custom Wedding Sets',
         categoryLabel: 'Luxury Wedding',
         description: 'Coordinated bespoke wedding packaging collections and personalized celebration gift products.',
-        image: '/images/catalog-custom-wedding-sets.jpg',
-        alt: 'Multi-compartment luxury laser-cut dry fruit wedding gift set with keepsake box'
+        image: '/images/hero-luxury-boxes.jpg',
+        alt: 'Coordinated cream laser-cut dry fruit wedding box alongside a deep navy rigid hamper'
       }
     ]
   },
   {
     id: 'corporate-gifting',
+    index: '02',
     name: 'Corporate Gifting',
     shortName: 'Corporate',
     eyebrow: 'CORPORATE GIFTING',
+    tagline: 'Thoughtful Gifts. Lasting Impressions.',
     headingPrefix: 'Thoughtful Gifting.',
     headingHighlight: 'Lasting Impressions.',
     description: 'Distinctive corporate gifting solutions designed to celebrate relationships, recognise achievements and represent your brand.',
+    coverImage: '/images/catalog-executive-gift-set.jpg',
+    coverAlt: 'Open deep navy executive corporate gift box holding leather notebook, gold pen, and brass keychain',
+    materialNote: 'Rigid Board · Brushed Metal · Hot Foil',
     iconType: 'gift',
     products: [
       {
@@ -143,12 +189,17 @@ export const CATALOG_CATEGORIES: CatalogCategory[] = [
   },
   {
     id: 'premium-packaging',
+    index: '03',
     name: 'Premium Packaging',
     shortName: 'Packaging',
     eyebrow: 'PREMIUM PACKAGING',
+    tagline: 'Packaging That Elevates Every Experience.',
     headingPrefix: 'Packaging That',
     headingHighlight: 'Makes an Impression.',
     description: 'Distinctive packaging crafted to elevate product presentation through thoughtful design, intricate detailing and premium finishes.',
+    coverImage: '/images/catalog-premium-dry-fruit-box.jpg',
+    coverAlt: 'Four-compartment luxury wooden gift box with clear acrylic lid and burgundy satin ribbon',
+    materialNote: 'Fine Timber · Clear Acrylic Lids · Custom Inserts',
     iconType: 'packaging',
     products: [
       {
@@ -203,12 +254,17 @@ export const CATALOG_CATEGORIES: CatalogCategory[] = [
   },
   {
     id: 'mdf-creations',
+    index: '04',
     name: 'MDF Creations',
     shortName: 'MDF',
     eyebrow: 'MDF CREATIONS',
+    tagline: 'Precision Crafted. Beautifully Designed.',
     headingPrefix: 'Precision Cut.',
     headingHighlight: 'Beautifully Crafted.',
-    description: 'Versatile MDF creations shaped through detailed laser cutting, engraving and custom fabrication.',
+    description: 'Versatile MDF creations shaped through detailed laser cutting, engraving and custom architectural fabrication.',
+    coverImage: '/images/catalog-mdf-decorative-panels.jpg',
+    coverAlt: 'Architectural backlit geometric laser-cut MDF decorative wall panel in warm minimalist interior',
+    materialNote: 'CNC Laser · Engraved Detail · Architectural Screens',
     iconType: 'mdf',
     products: [
       {
@@ -224,7 +280,7 @@ export const CATALOG_CATEGORIES: CatalogCategory[] = [
         title: 'MDF Wedding Invitation Boxes',
         categoryLabel: 'MDF Creations',
         description: 'Bespoke invitation boxes with floral jali patterns, gold metallic inserts, and personalized engravings.',
-        image: '/images/catalog-wedding-invitation-box.jpg',
+        image: '/images/cat-wedding.jpg',
         alt: 'Intricate MDF wedding invitation box with engraved gold nameplate'
       },
       {
@@ -232,7 +288,7 @@ export const CATALOG_CATEGORIES: CatalogCategory[] = [
         title: 'MDF Gift Hampers',
         categoryLabel: 'MDF Creations',
         description: 'Multi-tier festive hampers, custom internal dividers, and durable laser-joined corners.',
-        image: '/images/catalog-wedding-hampers.jpg',
+        image: '/images/hero-luxury-boxes.jpg',
         alt: 'Handcrafted MDF gift hamper box with partitioned internal storage'
       },
       {
@@ -264,27 +320,32 @@ export const CATALOG_CATEGORIES: CatalogCategory[] = [
         title: 'MDF Trays & Platters',
         categoryLabel: 'MDF Creations',
         description: 'Laser-crafted serving trays, intricate fretwork borders, and reinforced ergonomic handles.',
-        image: '/images/catalog-ceremonial-trays.jpg',
-        alt: 'MDF decorative laser-cut serving tray with intricate fretwork sides'
+        image: '/images/hero-luxury-packaging.png',
+        alt: 'MDF decorative laser-cut serving tray with intricate fretwork lid'
       },
       {
         id: 'mdf-event-decor',
         title: 'MDF Event Décor',
         categoryLabel: 'MDF Creations',
-        description: 'Custom celebration centerpieces, festival lantern boxes, and bespoke celebration styling elements.',
-        image: '/images/catalog-return-gift-packaging.jpg',
-        alt: 'MDF laser-cut lantern boxes for celebratory event decor'
+        description: 'Custom celebration centerpieces, illuminated keepsake boxes, and bespoke celebration styling elements.',
+        image: '/images/catalog-premium-dry-fruit-box.jpg',
+        alt: 'Custom MDF celebration presentation box with clear acrylic lid and satin ribbon'
       }
     ]
   },
   {
     id: 'acrylic-creations',
+    index: '05',
     name: 'Acrylic Creations',
     shortName: 'Acrylic',
     eyebrow: 'ACRYLIC CREATIONS',
+    tagline: 'Where Clarity Meets Creativity.',
     headingPrefix: 'Designed to',
     headingHighlight: 'Stand Out.',
-    description: 'Custom acrylic products combining clean detailing, precision fabrication and premium presentation.',
+    description: 'Custom acrylic products combining optical clarity, clean detailing, precision fabrication and refined presentation.',
+    coverImage: '/images/catalog-acrylic-product-displays.jpg',
+    coverAlt: 'Illuminated crystal-clear cylindrical acrylic display plinth showcasing a fragrance bottle in a boutique',
+    materialNote: 'Optical Cast Acrylic · Flame-Polished Edges',
     iconType: 'acrylic',
     products: [
       {
@@ -348,19 +409,24 @@ export const CATALOG_CATEGORIES: CatalogCategory[] = [
         title: 'Branded Acrylic Accessories',
         categoryLabel: 'Acrylic Creations',
         description: 'Executive desk organizers, branded acrylic coasters, card stands, and desktop stationery.',
-        image: '/images/catalog-event-decor-elements.jpg',
-        alt: 'Branded acrylic accessories with precision laser detailing'
+        image: '/images/acrylic-sign.jpg',
+        alt: 'Branded frosted and clear acrylic office accessories with precision laser detailing'
       }
     ]
   },
   {
     id: 'displays-signage',
+    index: '06',
     name: 'Displays & Signage',
     shortName: 'Signage',
     eyebrow: 'DISPLAYS & SIGNAGE',
+    tagline: 'Make Your Brand Impossible to Miss.',
     headingPrefix: 'Make Your Brand',
     headingHighlight: 'Impossible to Miss.',
-    description: 'Custom display and signage solutions designed to bring brand spaces, products and environments to life.',
+    description: 'Custom display and signage solutions engineered to bring brand spaces, products and architectural environments to life.',
+    coverImage: '/images/catalog-corporate-logo-displays.jpg',
+    coverAlt: 'Dimensional brushed gold corporate logo display with warm halo LED backlighting on fluted wood wall',
+    materialNote: 'Dimensional Letters · Halo Lighting · Retail Plinths',
     iconType: 'signage',
     products: [
       {
@@ -431,12 +497,17 @@ export const CATALOG_CATEGORIES: CatalogCategory[] = [
   },
   {
     id: 'custom-solutions',
+    index: '07',
     name: 'Custom Solutions',
     shortName: 'Custom',
     eyebrow: 'CUSTOM SOLUTIONS',
+    tagline: 'Your Vision. Our Craftsmanship.',
     headingPrefix: 'Your Vision.',
     headingHighlight: 'Our Craftsmanship.',
-    description: 'Made-to-order manufacturing solutions developed around your ideas, dimensions, materials and brand requirements.',
+    description: 'Made-to-order manufacturing solutions developed around your exact dimensions, materials, finishes and brand requirements.',
+    coverImage: '/images/about-workshop.jpg',
+    coverAlt: 'Master craftsman hand-assembling a finger-joint wooden presentation box inside the Inkspyra workshop',
+    materialNote: 'Made to Order · Custom Tooling · Bulk Production',
     iconType: 'star',
     products: [
       {

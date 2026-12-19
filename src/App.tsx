@@ -13,6 +13,8 @@ import { B2BInquiryForm } from './components/B2BInquiryForm';
 import { Footer } from './components/Footer';
 import { AboutPage } from './components/AboutPage/AboutPage';
 import { CatalogPage } from './components/CatalogPage/CatalogPage';
+import { ProductShowcasePage } from './components/ProductShowcase/ProductShowcasePage';
+import { parseProductRoute, getProductShowcase } from './data/productShowcases';
 import { QuoteModal } from './components/QuoteModal';
 import { LegalModal } from './components/LegalModal';
 import { WhatsAppContact } from './components/WhatsAppContact';
@@ -22,6 +24,14 @@ export function normalizeRoutePath(rawPath: string): string {
   if (!rawPath) return '/';
   const pathWithoutQuery = rawPath.split('?')[0].split('#')[0];
   const trimmed = pathWithoutQuery.replace(/\/+$/, '') || '/';
+
+  // Valid dedicated product showcase route: /catalog/<category>/<product>
+  const productMatch = parseProductRoute(trimmed);
+  if (productMatch) {
+    return `/catalog/${productMatch.categoryId}/${productMatch.productSlug}`;
+  }
+
+  // Collapse malformed/duplicate catalog routes (e.g. /catalog/catalog, /catalog/)
   if (trimmed === '/catalog' || trimmed.startsWith('/catalog/')) {
     return '/catalog';
   }
@@ -47,7 +57,8 @@ export function App() {
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const raw = window.location.pathname;
-      if (raw.startsWith('/catalog/') && raw !== '/catalog') {
+      const isValidProduct = Boolean(parseProductRoute(raw));
+      if (raw.startsWith('/catalog/') && raw !== '/catalog' && !isValidProduct) {
         const cleanUrl = '/catalog' + (window.location.search || '') + (window.location.hash || '');
         window.history.replaceState({}, '', cleanUrl);
       } else if (raw.startsWith('/about/') && raw !== '/about') {
@@ -186,25 +197,54 @@ export function App() {
       />
 
       {/* 2. Page Router View */}
-      {currentPath === '/catalog' ? (
-        <main id="main-content" className="catalog-route-main">
-          <CatalogPage
-            onOpenQuote={handleOpenQuote}
-            onNavigate={handleNavigate}
-            onOpenPrivacy={() => setLegalModalType('privacy')}
-            onOpenTerms={() => setLegalModalType('terms')}
-          />
-        </main>
-      ) : currentPath === '/about' ? (
-        <main id="main-content" className="about-route-main">
-          <AboutPage
-            onOpenQuote={handleOpenQuote}
-            onNavigate={handleNavigate}
-            onOpenPrivacy={() => setLegalModalType('privacy')}
-            onOpenTerms={() => setLegalModalType('terms')}
-          />
-        </main>
-      ) : (
+      {(() => {
+        const productRoute = parseProductRoute(currentPath);
+        const activeProduct = productRoute
+          ? getProductShowcase(productRoute.categoryId, productRoute.productSlug)
+          : null;
+
+        if (activeProduct) {
+          return (
+            <main id="main-content" className="catalog-route-main">
+              <ProductShowcasePage
+                product={activeProduct}
+                onOpenQuote={handleOpenQuote}
+                onNavigate={handleNavigate}
+                onOpenPrivacy={() => setLegalModalType('privacy')}
+                onOpenTerms={() => setLegalModalType('terms')}
+              />
+            </main>
+          );
+        }
+
+        if (currentPath === '/catalog') {
+          return (
+            <main id="main-content" className="catalog-route-main">
+              <CatalogPage
+                onOpenQuote={handleOpenQuote}
+                onNavigate={handleNavigate}
+                onOpenPrivacy={() => setLegalModalType('privacy')}
+                onOpenTerms={() => setLegalModalType('terms')}
+              />
+            </main>
+          );
+        }
+
+        if (currentPath === '/about') {
+          return (
+            <main id="main-content" className="about-route-main">
+              <AboutPage
+                onOpenQuote={handleOpenQuote}
+                onNavigate={handleNavigate}
+                onOpenPrivacy={() => setLegalModalType('privacy')}
+                onOpenTerms={() => setLegalModalType('terms')}
+              />
+            </main>
+          );
+        }
+
+        return null;
+      })() || (
         <main id="main-content">
           {/* Pinned Stationary Hero Section */}
           <HeroSection onOpenQuote={handleOpenQuote} onNavigate={handleNavigate} />
