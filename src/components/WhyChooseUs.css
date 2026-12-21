@@ -1,0 +1,877 @@
+/* ==========================================================================
+   INKSPYRA INDUSTRIES — Redesigned Partnership Section ("#why-us")
+   Editorial Atelier Layout — Scoped strictly to .partnership-section
+   ========================================================================== */
+
+.partnership-section {
+  position: relative;
+  width: 100%;
+  background-color: #FAF7F2;
+  padding: clamp(4.25rem, 7vw, 6.75rem) 0 clamp(4rem, 6.5vw, 6rem);
+  border-top: 1px solid #EAE2D6;
+  border-bottom: 1px solid #EAE2D6;
+  overflow-x: clip;
+  scroll-margin-top: 76px;
+}
+
+/* Whisper-quiet corner hairline framing across the section canvas */
+.partnership-section::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(233, 225, 212, 0.42) 0%, transparent 45%),
+    radial-gradient(circle at 88% 82%, rgba(233, 225, 212, 0.36) 0%, transparent 48%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.partnership-container {
+  position: relative;
+  z-index: 1;
+  max-width: 1320px;
+}
+
+/* ==========================================================================
+   1. Asymmetric Editorial Header
+   ========================================================================== */
+.partnership-header {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.75rem;
+  align-items: end;
+  padding-bottom: clamp(2.25rem, 4vw, 3.25rem);
+  margin-bottom: clamp(2rem, 3.5vw, 3rem);
+  border-bottom: 1px solid #E3D9C9;
+}
+
+@media (min-width: 960px) {
+  .partnership-header {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr);
+    gap: clamp(2.5rem, 5vw, 4.5rem);
+  }
+}
+
+.partnership-header-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.partnership-eyebrow-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.partnership-eyebrow-rule {
+  display: inline-block;
+  width: 28px;
+  height: 1px;
+  background-color: #8B1A2B;
+  flex-shrink: 0;
+}
+
+.partnership-eyebrow {
+  font-family: var(--font-heading, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #0F274A;
+  line-height: 1.2;
+}
+
+.partnership-title {
+  font-family: var(--font-serif, 'Playfair Display', Georgia, serif);
+  font-size: clamp(2.15rem, 4.1vw, 3.35rem);
+  font-weight: 600;
+  color: #0E2240;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.partnership-title-accent {
+  font-style: italic;
+  font-weight: 500;
+  color: #163663;
+}
+
+.partnership-header-right {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+@media (min-width: 960px) {
+  .partnership-header-right {
+    border-left: 1px solid #DFD5C5;
+    padding-left: clamp(1.75rem, 3vw, 2.5rem);
+    padding-bottom: 0.25rem;
+  }
+}
+
+.partnership-intro {
+  font-family: var(--font-body, 'Inter', sans-serif);
+  font-size: clamp(0.95rem, 1.15vw, 1.04rem);
+  color: #425066;
+  line-height: 1.72;
+  margin: 0;
+  max-width: 52ch;
+}
+
+.partnership-thread {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: var(--font-heading, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #7A6852;
+}
+
+.partnership-thread-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 999px;
+  background-color: #B8A488;
+}
+
+/* ==========================================================================
+   2. Asymmetric 12-Column Editorial Spread
+   Row 1: 7fr (Custom Design Split) + 5fr (Precision Finish Plate)
+   Row 2: 5fr (Bulk Order Matted Plate) + 7fr (Clear Communication Ledger)
+   ========================================================================== */
+.partnership-bento {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.35rem;
+}
+
+@media (min-width: 768px) {
+  .partnership-bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+
+  .cap-design {
+    grid-column: 1 / -1;
+  }
+
+  .cap-communication {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1080px) {
+  .partnership-bento {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 1.65rem;
+    align-items: stretch;
+  }
+
+  .cap-design {
+    grid-column: span 7;
+  }
+
+  .cap-precision {
+    grid-column: span 5;
+  }
+
+  .cap-bulk {
+    grid-column: span 5;
+  }
+
+  .cap-communication {
+    grid-column: span 7;
+  }
+}
+
+/* Base panel styling — sharp atelier corners, calm hairline borders */
+.cap-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 4px;
+  overflow: hidden;
+  min-width: 0;
+  transition:
+    border-color 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.75s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Shared editorial micro-typography */
+.cap-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+}
+
+.cap-index {
+  font-family: var(--font-serif, 'Playfair Display', Georgia, serif);
+  font-size: 0.92rem;
+  font-weight: 600;
+  font-style: italic;
+  color: #8B1A2B;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+.cap-meta-rule {
+  display: inline-block;
+  width: 22px;
+  height: 1px;
+  background-color: #CFC3AF;
+  flex-shrink: 0;
+}
+
+.cap-label {
+  font-family: var(--font-heading, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #6B5D4A;
+  line-height: 1.25;
+}
+
+.cap-title {
+  font-family: var(--font-serif, 'Playfair Display', Georgia, serif);
+  font-size: clamp(1.48rem, 2.05vw, 1.88rem);
+  font-weight: 600;
+  color: #0E2240;
+  line-height: 1.18;
+  letter-spacing: -0.015em;
+  margin: 0 0 0.75rem;
+}
+
+.cap-desc {
+  font-family: var(--font-body, 'Inter', sans-serif);
+  font-size: 0.92rem;
+  color: #465369;
+  line-height: 1.68;
+  margin: 0;
+}
+
+.cap-attributes {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.05rem;
+  margin: 1.35rem 0 0;
+  padding: 1rem 0 0;
+  border-top: 1px solid #EAE2D6;
+}
+
+.cap-attributes li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  font-family: var(--font-heading, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #0F274A;
+  white-space: nowrap;
+}
+
+.cap-attributes li::before {
+  content: '';
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background-color: #C5A46D;
+  flex-shrink: 0;
+}
+
+/* Media hover polish */
+.cap-media-frame {
+  position: relative;
+  overflow: hidden;
+  background-color: #EDE6DB;
+}
+
+.cap-media-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cap-panel:hover .cap-media-img {
+  transform: scale(1.035);
+}
+
+/* --------------------------------------------------------------------------
+   01. CUSTOM DESIGN SUPPORT — Horizontal Studio Split
+   -------------------------------------------------------------------------- */
+.cap-design {
+  background-color: #FFFFFF;
+  border: 1px solid #E5DDD0;
+  box-shadow: 0 12px 32px -24px rgba(15, 39, 74, 0.14);
+}
+
+.cap-design:hover {
+  border-color: #CFC2AE;
+  box-shadow: 0 20px 44px -24px rgba(15, 39, 74, 0.2);
+}
+
+.cap-design-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+@media (min-width: 768px) {
+  .cap-design-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.95fr);
+  }
+}
+
+@media (min-width: 1080px) {
+  .cap-design-layout {
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+  }
+}
+
+.cap-design-media {
+  aspect-ratio: 3 / 2;
+}
+
+@media (min-width: 768px) {
+  .cap-design-media {
+    aspect-ratio: auto;
+    min-height: 360px;
+  }
+}
+
+@media (min-width: 1080px) {
+  .cap-design-media {
+    min-height: 410px;
+  }
+}
+
+.cap-design-media .cap-media-img {
+  object-position: center 54%;
+}
+
+.cap-media-caption {
+  position: absolute;
+  left: 1rem;
+  bottom: 1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.42rem 0.72rem;
+  background-color: rgba(255, 253, 249, 0.92);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(227, 217, 201, 0.9);
+  border-radius: 2px;
+  font-family: var(--font-heading, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #0E2240;
+}
+
+.cap-caption-swatch {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background-color: #8B1A2B;
+}
+
+.cap-design-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(1.6rem, 2.8vw, 2.35rem);
+  background: linear-gradient(180deg, #FFFDF9 0%, #F7F1E7 100%);
+  border-top: 1px solid #EAE2D6;
+}
+
+@media (min-width: 768px) {
+  .cap-design-body {
+    border-top: none;
+    border-left: 1px solid #EAE2D6;
+  }
+}
+
+.cap-design-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin-top: 1.5rem;
+  font-family: var(--font-serif, 'Playfair Display', Georgia, serif);
+  font-style: italic;
+  font-size: 0.9rem;
+  line-height: 1.48;
+  color: #5A4B38;
+}
+
+.cap-design-note svg {
+  color: #0F274A;
+  flex-shrink: 0;
+  margin-top: 0.22rem;
+}
+
+/* --------------------------------------------------------------------------
+   02. PRECISION FINISH — Gallery Vertical Plate
+   -------------------------------------------------------------------------- */
+.cap-precision {
+  background-color: #FFFFFF;
+  border: 1px solid #E5DDD0;
+  box-shadow: 0 12px 32px -24px rgba(15, 39, 74, 0.14);
+}
+
+.cap-precision:hover {
+  border-color: #CFC2AE;
+  box-shadow: 0 20px 44px -24px rgba(15, 39, 74, 0.2);
+}
+
+.cap-precision-media {
+  aspect-ratio: 4 / 3;
+}
+
+@media (min-width: 1080px) {
+  .cap-precision-media {
+    aspect-ratio: 16 / 10;
+    flex: 1 1 auto;
+    min-height: 220px;
+  }
+}
+
+.cap-precision-media .cap-media-img {
+  object-position: center 48%;
+}
+
+.cap-precision-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(1.5rem, 2.4vw, 2rem);
+  background-color: #FFFFFF;
+  border-top: 2px solid #0F274A;
+}
+
+/* --------------------------------------------------------------------------
+   03. BULK ORDER CAPABILITY — Champagne Exhibition Mat Plate
+   -------------------------------------------------------------------------- */
+.cap-bulk {
+  background-color: #F1EBE0;
+  border: 1px solid #DFD5C4;
+  padding: clamp(1.1rem, 1.8vw, 1.4rem);
+  justify-content: space-between;
+  box-shadow: 0 12px 32px -24px rgba(15, 39, 74, 0.12);
+}
+
+.cap-bulk:hover {
+  border-color: #CBBCA5;
+  box-shadow: 0 20px 44px -24px rgba(15, 39, 74, 0.18);
+}
+
+.cap-bulk-mat {
+  background-color: #FFFFFF;
+  padding: 0.55rem;
+  border: 1px solid #E5DDD0;
+  border-radius: 2px;
+}
+
+.cap-bulk-media {
+  aspect-ratio: 4 / 3;
+}
+
+@media (min-width: 1080px) {
+  .cap-bulk-media {
+    aspect-ratio: 16 / 10;
+  }
+}
+
+.cap-bulk-media .cap-media-img {
+  object-position: center 46%;
+}
+
+.cap-bulk-body {
+  padding: 1.35rem 0.35rem 0.25rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.cap-bulk .cap-attributes {
+  border-top-color: #DCD0BE;
+}
+
+.cap-bulk .cap-attributes li::before {
+  background-color: #9F7E47;
+}
+
+/* --------------------------------------------------------------------------
+   04. CLEAR COMMUNICATION — Deep Navy Coordination Ledger
+   -------------------------------------------------------------------------- */
+/* Subtle vertical spacing refinement inside navy ledger */
+.cap-communication {
+  background-color: #0E2240;
+  border: 1px solid #0B1B34;
+  color: #FFFDF9;
+  padding: clamp(1.75rem, 3.2vw, 2.75rem);
+  justify-content: space-between;
+  box-shadow: 0 20px 48px -26px rgba(8, 23, 45, 0.42);
+}
+
+/* Subtle architectural drafting grid texture inside navy panel */
+.cap-communication::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(233, 225, 212, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(233, 225, 212, 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.cap-communication::after {
+  content: '';
+  position: absolute;
+  inset: 12px;
+  border: 1px solid rgba(233, 225, 212, 0.12);
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.cap-comm-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  gap: clamp(1.75rem, 3vw, 2.35rem);
+}
+
+.cap-comm-header {
+  max-width: 58ch;
+}
+
+.cap-communication .cap-index {
+  color: #E9E1D4;
+}
+
+.cap-communication .cap-meta-rule {
+  background-color: rgba(233, 225, 212, 0.4);
+}
+
+.cap-communication .cap-label {
+  color: rgba(233, 225, 212, 0.8);
+}
+
+.cap-communication .cap-title {
+  color: #FFFDF9;
+  font-size: clamp(1.6rem, 2.4vw, 2.15rem);
+}
+
+.cap-communication .cap-desc {
+  color: rgba(244, 239, 230, 0.84);
+}
+
+/* Connected 4-stage coordination timeline */
+.cap-workflow {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+  position: relative;
+}
+
+/* Mobile vertical connecting rail */
+.cap-workflow::before {
+  content: '';
+  position: absolute;
+  top: 16px;
+  bottom: 22px;
+  left: 15px;
+  width: 1px;
+  background: linear-gradient(
+    to bottom,
+    rgba(233, 225, 212, 0.45),
+    rgba(233, 225, 212, 0.18)
+  );
+  pointer-events: none;
+}
+
+.cap-workflow-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+  padding-bottom: 1.25rem;
+}
+
+.cap-workflow-step:last-child {
+  padding-bottom: 0;
+}
+
+.cap-step-node {
+  position: relative;
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background-color: #0E2240;
+  border: 1px solid rgba(233, 225, 212, 0.55);
+  color: #E9E1D4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-serif, 'Playfair Display', Georgia, serif);
+  font-size: 0.78rem;
+  font-weight: 600;
+  transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+}
+
+.cap-workflow-step:hover .cap-step-node {
+  background-color: #E9E1D4;
+  color: #0E2240;
+  border-color: #E9E1D4;
+}
+
+.cap-step-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding-top: 0.2rem;
+}
+
+.cap-step-name {
+  font-family: var(--font-heading, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #FFFDF9;
+  letter-spacing: 0.01em;
+  line-height: 1.3;
+}
+
+.cap-step-detail {
+  font-family: var(--font-body, 'Inter', sans-serif);
+  font-size: 0.8rem;
+  color: rgba(233, 225, 212, 0.74);
+  line-height: 1.5;
+}
+
+/* Desktop horizontal connected workflow */
+@media (min-width: 700px) {
+  .cap-workflow {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.15rem;
+  }
+
+  .cap-workflow::before {
+    top: 15.5px;
+    bottom: auto;
+    left: 16px;
+    right: 16px;
+    width: auto;
+    height: 1px;
+    background: linear-gradient(
+      to right,
+      rgba(233, 225, 212, 0.55) 0%,
+      rgba(233, 225, 212, 0.28) 100%
+    );
+  }
+
+  .cap-workflow-step {
+    grid-template-columns: 1fr;
+    align-content: start;
+    gap: 0.85rem;
+    padding-bottom: 0;
+  }
+
+  .cap-step-copy {
+    padding-top: 0;
+    padding-right: 0.35rem;
+  }
+}
+
+.cap-comm-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid rgba(233, 225, 212, 0.16);
+}
+
+.cap-comm-pillars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 1.25rem;
+  font-family: var(--font-heading, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(233, 225, 212, 0.85);
+}
+
+.cap-comm-pillar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.cap-comm-pillar::before {
+  content: '';
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background-color: #C5A46D;
+}
+
+/* ==========================================================================
+   3. Quiet Editorial Footer Strip
+   ========================================================================== */
+.partnership-footer-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: clamp(2rem, 3.5vw, 2.75rem);
+  padding-top: clamp(1.35rem, 2.4vw, 1.85rem);
+  border-top: 1px solid #E3D9C9;
+}
+
+@media (min-width: 820px) {
+  .partnership-footer-strip {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.partnership-motto {
+  font-family: var(--font-serif, 'Playfair Display', Georgia, serif);
+  font-style: italic;
+  font-size: clamp(0.95rem, 1.25vw, 1.08rem);
+  color: #0E2240;
+  margin: 0;
+}
+
+.partnership-mediums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.65rem;
+}
+
+.partnership-medium-tag {
+  font-family: var(--font-heading, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #544736;
+  padding: 0.36rem 0.72rem;
+  background-color: #F3EDE2;
+  border: 1px solid #E1D7C6;
+  border-radius: 2px;
+  white-space: nowrap;
+}
+
+/* Mobile fine-tuning for narrow viewports */
+@media (max-width: 479px) {
+  .partnership-section {
+    padding: 3.5rem 0 3.25rem;
+  }
+
+  .cap-design-body,
+  .cap-precision-body {
+    padding: 1.35rem 1.25rem;
+  }
+
+  .cap-communication {
+    padding: 1.5rem 1.25rem;
+  }
+
+  .cap-media-caption {
+    left: 0.75rem;
+    bottom: 0.75rem;
+    padding: 0.36rem 0.6rem;
+    font-size: 0.6rem;
+  }
+}
+
+/* ==========================================================================
+   4. Restrained Scroll-Reveal Transitions
+   Triggered cleanly on scroll via .in-view while staying safe on direct loads
+   ========================================================================== */
+@keyframes partnershipFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.partnership-section.in-view .partnership-header {
+  animation: partnershipFadeUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.partnership-section.in-view .cap-design {
+  animation: partnershipFadeUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) 80ms both;
+}
+
+.partnership-section.in-view .cap-precision {
+  animation: partnershipFadeUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) 150ms both;
+}
+
+.partnership-section.in-view .cap-bulk {
+  animation: partnershipFadeUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) 210ms both;
+}
+
+.partnership-section.in-view .cap-communication {
+  animation: partnershipFadeUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) 270ms both;
+}
+
+.partnership-section.in-view .partnership-footer-strip {
+  animation: partnershipFadeUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) 330ms both;
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .partnership-section.in-view .partnership-header,
+  .partnership-section.in-view .cap-panel,
+  .partnership-section.in-view .partnership-footer-strip {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .cap-media-img {
+    transition: none !important;
+  }
+
+  .cap-panel:hover .cap-media-img {
+    transform: none !important;
+  }
+}
