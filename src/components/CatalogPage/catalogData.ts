@@ -77,8 +77,8 @@ export const CATALOG_CATEGORIES: CatalogCategory[] = [
         title: 'Wedding Invitation Boxes',
         categoryLabel: 'Luxury Wedding',
         description: 'Premium MDF invitation boxes with intricate laser-cut patterns, personalised names and wedding details.',
-        image: '/images/cat-wedding.jpg',
-        alt: 'Bespoke gold filigree laser-cut wedding invitation box with personalised crest'
+        image: '/images/catalog-luxury-wedding-invitation-box.jpg',
+        alt: 'Open warm ivory linen luxury wedding invitation box with laser-cut arched botanical lid panel and blank deckle-edge cards tied in champagne silk ribbon'
       },
       {
         id: 'wedding-hampers',
@@ -101,24 +101,24 @@ export const CATALOG_CATEGORIES: CatalogCategory[] = [
         title: 'Ceremonial Trays & Platters',
         categoryLabel: 'Luxury Wedding',
         description: 'MDF decorative serving and presentation trays for ritual offerings and premium event styling.',
-        image: '/images/hero-luxury-packaging.png',
-        alt: 'Laser-cut wooden dry-fruit presentation tray paired with a navy hamper box on marble'
+        image: '/images/catalog-wedding-ceremonial-trays.jpg',
+        alt: 'Luxury ivory laser-cut floral jaali ceremonial wedding tray with brass accents, crystal dry-fruit jars, keepsake box, and engraved octagonal platter on travertine'
       },
       {
         id: 'event-decor-table-elements',
         title: 'Event Décor & Table Elements',
         categoryLabel: 'Luxury Wedding',
         description: 'Mirrored acrylic centerpieces, illuminated bases, table markers, and custom event styling elements.',
-        image: '/images/acrylic-decor.jpg',
-        alt: 'Laser-cut gold mirror acrylic celebratory table centerpiece styled with neutral florals'
+        image: '/images/catalog-wedding-acrylic-mdf-table-elements.jpg',
+        alt: 'Studio collection of custom acrylic and MDF wedding table elements including frosted acrylic arched table number 08 in walnut base, clear acrylic risers, champagne mirror floral cutout, and laser-cut ivory MDF card box'
       },
       {
         id: 'custom-wedding-sets',
         title: 'Custom Wedding Sets',
         categoryLabel: 'Luxury Wedding',
         description: 'Coordinated bespoke wedding packaging collections and personalized celebration gift products.',
-        image: '/images/hero-luxury-boxes.jpg',
-        alt: 'Coordinated cream laser-cut dry fruit wedding box alongside a deep navy rigid hamper'
+        image: '/images/catalog-custom-wedding-collection.jpg',
+        alt: 'Coordinated bespoke wedding packaging set with stacked ivory rigid boxes, velvet hatbox, fretwork hamper tray with favor jars, linen invitation box, and silk potli'
       }
     ]
   },

@@ -39,8 +39,8 @@ const MILESTONES: MilestoneItem[] = [
     title: 'A MODERN VISION',
     description:
       'Today, Inkspyra brings design thinking and precision manufacturing together. With a focus on custom packaging, corporate gifting and bespoke MDF and acrylic creations, we continue to explore new possibilities while staying committed to quality and detail.',
-    imageSrc: '/images/hero-luxury-boxes.jpg',
-    imageAlt: 'Collection of premium luxury rigid boxes, gold foiling, and bespoke corporate hampers',
+    imageSrc: '/images/about-modern-vision-studio.jpg',
+    imageAlt: 'Sun-lit modern packaging design studio showcasing matte rigid box prototypes, laser-cut wood inlays, acrylic and veneer swatches, and brass measuring tools',
   },
 ];
 
