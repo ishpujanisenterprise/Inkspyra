@@ -41,7 +41,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 20);
 
-      const sections = ['home', 'categories', 'acrylic', 'contact'];
+      const sections = ['home', 'categories', 'contact'];
       const scrollPos = window.scrollY + 120;
 
       for (const section of sections) {
@@ -61,11 +61,10 @@ export const Navbar: React.FC<NavbarProps> = ({
     return () => window.removeEventListener('scroll', handleScroll);
   }, [currentPath]);
 
-  // EXACT APPROVED 5 NAVBAR LINKS IN ORDER
+  // EXACT APPROVED 4 NAVBAR LINKS IN ORDER
   const navLinks = [
     { label: 'Home', href: '#home', path: '/', id: 'home' },
     { label: 'Catalog', href: '/catalog', path: '/catalog', id: 'catalog' },
-    { label: 'Acrylic Creations', href: '#acrylic', path: '/', id: 'acrylic' },
     { label: 'About Us', href: '/about', path: '/about', id: 'about' },
     { label: 'Contact Us', href: '/contact', path: '/contact', id: 'contact' },
   ];
@@ -117,7 +116,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <BrandLogo onClick={handleLogoClick} />
         </div>
 
-        {/* CENTRE NAVIGATION: Home | Catalog | Acrylic Creations | About Us | Contact */}
+        {/* CENTRE NAVIGATION: Home | Catalog | About Us | Contact Us */}
         <nav className="navbar-desktop-nav" aria-label="Main Navigation">
           <ul className="navbar-links-list">
             {navLinks.map((link) => {
