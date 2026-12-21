@@ -3554,15 +3554,101 @@ section[id],
 .file-upload-label {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 0.75rem;
   padding: 0.75rem 1rem;
   background-color: var(--bg-soft);
   border: 1px dashed #CBD5E1;
   border-radius: var(--radius-sm);
-  cursor: pointer;
   transition: all var(--transition-fast);
   font-size: 0.82rem;
   color: var(--text-secondary);
+}
+
+.file-upload-trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.file-selected-size {
+  font-weight: 400;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.file-remove-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-full);
+  background: #FFFFFF;
+  color: var(--text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.file-remove-btn:hover {
+  color: #D92D20;
+  border-color: #F04438;
+}
+
+.form-honeypot-field {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.form-submit-error-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.9rem 1rem;
+  margin-bottom: 1.25rem;
+  background-color: #FEF3F2;
+  border: 1px solid #FECDCA;
+  border-radius: var(--radius-sm);
+  color: #B42318;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.form-submit-error-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.form-submit-error-body p {
+  margin: 0;
+}
+
+.form-submit-error-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  margin-top: 0.5rem;
+}
+
+.form-submit-error-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--brand-navy);
+  font-weight: 600;
+  font-size: 0.8rem;
+  text-decoration: underline;
 }
 
 .file-upload-label:hover {
@@ -3684,6 +3770,58 @@ section[id],
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
+}
+
+.inquiry-success-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  align-items: stretch;
+}
+
+@media (min-width: 520px) {
+  .inquiry-success-actions {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+  }
+}
+
+.inquiry-whatsapp-cta {
+  background-color: #1A6B4A;
+  color: #FFFFFF;
+  border: 1px solid #1A6B4A;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.78rem 1.35rem;
+  font-weight: 600;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.inquiry-whatsapp-cta:hover {
+  background-color: #14543A;
+  border-color: #14543A;
+  color: #FFFFFF;
+  transform: translateY(-1px);
+}
+
+.inquiry-return-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.78rem 1.35rem;
+}
+
+.inquiry-whatsapp-note {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin: 0.9rem auto 0;
+  max-width: 44ch;
+  line-height: 1.45;
 }
 
 .inquiry-section {

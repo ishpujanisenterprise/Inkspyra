@@ -121,19 +121,19 @@ export const AcrylicCreations: React.FC<AcrylicCreationsProps> = ({ onSelectProd
   const features = [
     {
       icon: <Diamond size={20} color="#981B35" strokeWidth={1.8} />,
-      label: 'Laser & CNC Precision',
+      label: 'Fine Laser Precision',
     },
     {
       icon: <Layers size={20} color="#981B35" strokeWidth={1.8} />,
-      label: 'Custom Designs',
+      label: 'Bespoke by Design',
     },
     {
       icon: <ShieldCheck size={20} color="#981B35" strokeWidth={1.8} />,
-      label: 'Premium Finishes',
+      label: 'Gallery-Grade Finish',
     },
     {
       icon: <Boxes size={20} color="#981B35" strokeWidth={1.8} />,
-      label: 'Brand-Focused Solutions',
+      label: 'Shaped for Your Brand',
     },
   ];
 

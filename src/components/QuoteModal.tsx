@@ -1,10 +1,24 @@
-import React, { useState } from 'react';
-import { X, ArrowRight, CheckCircle2, Shield } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { X, ArrowRight, CheckCircle2, Shield, AlertCircle, MessageCircle } from 'lucide-react';
+import {
+  BUSINESS_EMAIL_ADDRESS,
+  BUSINESS_WHATSAPP_DIGITS,
+  BUSINESS_WHATSAPP_NUMBER_DISPLAY,
+  buildB2BWhatsAppUrl,
+} from '../utils/inquiryWhatsApp';
 
 interface QuoteModalProps {
   isOpen: boolean;
   onClose: () => void;
   category?: string;
+}
+
+interface QuoteModalResult {
+  referenceId: string;
+  email: string;
+  category: string;
+  whatsappUrl: string;
+  confirmationEmailAccepted: boolean;
 }
 
 export const QuoteModal: React.FC<QuoteModalProps> = ({ isOpen, onClose, category = '' }) => {
@@ -16,9 +30,13 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({ isOpen, onClose, categor
     category: category || 'Luxury Wedding Boxes',
     quantity: '101–500 units',
     notes: '',
+    website: '', // Honeypot
   });
 
-  const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const [submittedResult, setSubmittedResult] = useState<QuoteModalResult | null>(null);
+  const inFlightRef = useRef(false);
 
   React.useEffect(() => {
     if (category) {
@@ -29,7 +47,8 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({ isOpen, onClose, categor
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setSubmitted(false);
+        setSubmittedResult(null);
+        setSubmitError('');
         onClose();
       }
     };
@@ -45,13 +64,81 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({ isOpen, onClose, categor
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
+    if (inFlightRef.current || isSubmitting) return;
+
+    setSubmitError('');
+    inFlightRef.current = true;
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch('/api/b2b-inquiry', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          fullName: formData.name.trim(),
+          companyName: formData.company.trim(),
+          workEmail: formData.email.trim(),
+          phone: formData.phone.trim(),
+          category: formData.category,
+          quantity: formData.quantity,
+          requirements: formData.notes.trim(),
+          website: formData.website,
+          source: 'quote-modal',
+        }),
+      });
+
+      const result = (await response.json().catch(() => null)) as {
+        ok?: boolean;
+        message?: string;
+        referenceId?: string;
+        businessEmailAccepted?: boolean;
+        confirmationEmailAccepted?: boolean;
+      } | null;
+
+      if (!response.ok || !result?.ok || !result.businessEmailAccepted || !result.referenceId) {
+        setSubmitError(
+          result?.message ||
+            'Could not send your quote request right now. Please try again or reach us directly on WhatsApp or email.'
+        );
+        return;
+      }
+
+      const whatsappUrl = buildB2BWhatsAppUrl({
+        referenceId: result.referenceId,
+        fullName: formData.name.trim(),
+        companyName: formData.company.trim(),
+        workEmail: formData.email.trim(),
+        phone: formData.phone.trim(),
+        category: formData.category,
+        quantity: formData.quantity,
+        requirements: formData.notes.trim(),
+      });
+
+      setSubmittedResult({
+        referenceId: result.referenceId,
+        email: formData.email.trim(),
+        category: formData.category,
+        whatsappUrl,
+        confirmationEmailAccepted: Boolean(result.confirmationEmailAccepted),
+      });
+    } catch {
+      setSubmitError(
+        'A network error occurred while submitting your request. Please check your connection and try again.'
+      );
+    } finally {
+      inFlightRef.current = false;
+      setIsSubmitting(false);
+    }
   };
 
   const handleClose = () => {
-    setSubmitted(false);
+    setSubmittedResult(null);
+    setSubmitError('');
     onClose();
   };
 
@@ -73,23 +160,35 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({ isOpen, onClose, categor
           <X size={20} />
         </button>
 
-        {submitted ? (
-          <div className="modal-success-body">
+        {submittedResult ? (
+          <div className="modal-success-body" role="status" aria-live="polite">
             <CheckCircle2 size={44} className="modal-success-icon" />
-            <h3 className="modal-title">Quote Request Received!</h3>
+            <h3 className="modal-title">Inquiry Submitted Successfully</h3>
             <p className="modal-desc">
-              Thank you for considering Inkspyra Industries. Our team is reviewing your requirements for{' '}
-              <strong>{formData.category}</strong>. We will get back to you within 24 business hours at{' '}
-              <strong>{formData.email}</strong>.
+              Your inquiry for <strong>{submittedResult.category}</strong> has been received by Inkspyra Industries.
+              Reference: <strong>{submittedResult.referenceId}</strong>.{' '}
+              {submittedResult.confirmationEmailAccepted
+                ? `A confirmation email was queued for ${submittedResult.email}.`
+                : `Our team will reply to ${submittedResult.email}.`}
             </p>
-            <button
-              type="button"
-              onClick={handleClose}
-              className="btn btn-primary"
-              style={{ marginTop: '1.25rem' }}
-            >
-              Close Window
-            </button>
+            <div className="inquiry-success-actions" style={{ marginTop: '1.25rem' }}>
+              <a
+                href={submittedResult.whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn inquiry-whatsapp-cta"
+              >
+                <MessageCircle size={16} />
+                <span>Continue to WhatsApp</span>
+              </a>
+              <button
+                type="button"
+                onClick={handleClose}
+                className="btn btn-secondary inquiry-return-btn"
+              >
+                Return to Website
+              </button>
+            </div>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="modal-form">
@@ -101,6 +200,41 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({ isOpen, onClose, categor
               Get direct factory pricing, batch lead times, and customization specifications.
             </p>
 
+            {/* Hidden honeypot */}
+            <div className="form-honeypot-field" aria-hidden="true">
+              <label htmlFor="modal-website">Website</label>
+              <input
+                type="text"
+                id="modal-website"
+                name="website"
+                tabIndex={-1}
+                autoComplete="off"
+                value={formData.website}
+                onChange={(e) => setFormData({ ...formData, website: e.target.value })}
+              />
+            </div>
+
+            {submitError && (
+              <div className="form-submit-error-banner" role="alert">
+                <AlertCircle size={18} className="form-submit-error-icon" />
+                <div className="form-submit-error-body">
+                  <p>{submitError}</p>
+                  <div className="form-submit-error-links">
+                    <a
+                      href={`https://wa.me/${BUSINESS_WHATSAPP_DIGITS}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      WhatsApp {BUSINESS_WHATSAPP_NUMBER_DISPLAY}
+                    </a>
+                    <a href={`mailto:${BUSINESS_EMAIL_ADDRESS}`}>
+                      Email {BUSINESS_EMAIL_ADDRESS}
+                    </a>
+                  </div>
+                </div>
+              </div>
+            )}
+
             <div className="modal-form-grid">
               <div className="form-group">
                 <label className="form-label">Full Name *</label>
@@ -110,6 +244,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({ isOpen, onClose, categor
                   placeholder="Your Name"
                   className="form-input"
                   value={formData.name}
+                  disabled={isSubmitting}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 />
               </div>
@@ -122,6 +257,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({ isOpen, onClose, categor
                   placeholder="Company / Agency"
                   className="form-input"
                   value={formData.company}
+                  disabled={isSubmitting}
                   onChange={(e) => setFormData({ ...formData, company: e.target.value })}
                 />
               </div>
@@ -136,6 +272,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({ isOpen, onClose, categor
                   placeholder="name@company.com"
                   className="form-input"
                   value={formData.email}
+                  disabled={isSubmitting}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 />
               </div>
@@ -148,6 +285,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({ isOpen, onClose, categor
                   placeholder="+91 98765 43210"
                   className="form-input"
                   value={formData.phone}
+                  disabled={isSubmitting}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                 />
               </div>
@@ -159,8 +297,21 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({ isOpen, onClose, categor
                 <select
                   className="form-select"
                   value={formData.category}
+                  disabled={isSubmitting}
                   onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                 >
+                  {formData.category &&
+                    ![
+                      'Luxury Wedding Boxes',
+                      'Festive Packaging',
+                      'Corporate Hampers',
+                      'Acrylic Products',
+                      'Signage & Displays',
+                      'Custom MDF Products',
+                      'Other / Custom Project',
+                    ].includes(formData.category) && (
+                      <option value={formData.category}>{formData.category}</option>
+                    )}
                   <option value="Luxury Wedding Boxes">Luxury Wedding Boxes</option>
                   <option value="Festive Packaging">Festive Packaging</option>
                   <option value="Corporate Hampers">Corporate Hampers</option>
@@ -176,6 +327,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({ isOpen, onClose, categor
                 <select
                   className="form-select"
                   value={formData.quantity}
+                  disabled={isSubmitting}
                   onChange={(e) => setFormData({ ...formData, quantity: e.target.value })}
                 >
                   <option value="50–100 units">50–100 units</option>
@@ -194,6 +346,7 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({ isOpen, onClose, categor
                 placeholder="Mention dimensions, materials, or special artwork requirements..."
                 className="form-textarea"
                 value={formData.notes}
+                disabled={isSubmitting}
                 onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
               />
             </div>
@@ -203,9 +356,9 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({ isOpen, onClose, categor
                 <Shield size={14} />
                 <span>Confidential B2B Inquiry</span>
               </div>
-              <button type="submit" className="btn btn-primary">
-                <span>Submit Quote Request</span>
-                <ArrowRight size={15} />
+              <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
+                <span>{isSubmitting ? 'Sending...' : 'Submit Quote Request'}</span>
+                {!isSubmitting && <ArrowRight size={15} />}
               </button>
             </div>
           </form>
