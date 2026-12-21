@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrandLogo } from './BrandLogo';
 import { Mail, Phone, MapPin, ArrowUp } from 'lucide-react';
+import { CATALOG_CATEGORIES } from './CatalogPage/catalogData';
 
 interface FooterProps {
   onOpenPrivacy: () => void;
@@ -15,19 +16,35 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPrivacy, onOpenTerms, onNa
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, path: string, hash: string) => {
+  const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, path: string, hash = '') => {
     e.preventDefault();
     if (onNavigate) {
+      const wasOnCatalog = window.location.pathname === '/catalog';
+      const isCatalogCategory = path.startsWith('/catalog?category=');
       onNavigate(path, hash);
-    } else {
-      if (path === '/about') {
-        window.location.href = '/about';
-      } else {
-        const el = document.getElementById(hash.replace('#', ''));
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth' });
-        }
+      if (wasOnCatalog && isCatalogCategory) {
+        const categoryId = path.split('category=')[1]?.split('&')[0] || '';
+        window.setTimeout(() => {
+          const panel = document.getElementById(`catalog-panel-${categoryId}`);
+          if (panel) {
+            const top = panel.getBoundingClientRect().top + window.scrollY - 126;
+            window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+          } else {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        }, 60);
       }
+    } else if (path.startsWith('/catalog') || path === '/about' || path === '/contact') {
+      window.location.href = path;
+    } else if (hash) {
+      const el = document.getElementById(hash.replace('#', ''));
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth' });
+      } else {
+        window.location.href = `/${hash}`;
+      }
+    } else {
+      window.location.href = path;
     }
   };
 
@@ -89,26 +106,16 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPrivacy, onOpenTerms, onNa
           <div className="footer-col">
             <h4 className="footer-heading">Products</h4>
             <ul className="footer-links-list">
-              <li>
-                <a href="/catalog?category=luxury-wedding" onClick={(e) => handleLinkClick(e, '/catalog?category=luxury-wedding', '')}>
-                  Luxury Packaging
-                </a>
-              </li>
-              <li>
-                <a href="/catalog?category=corporate-gifting" onClick={(e) => handleLinkClick(e, '/catalog?category=corporate-gifting', '')}>
-                  Corporate Gifting
-                </a>
-              </li>
-              <li>
-                <a href="/catalog?category=acrylic-creations" onClick={(e) => handleLinkClick(e, '/catalog?category=acrylic-creations', '')}>
-                  Acrylic Creations
-                </a>
-              </li>
-              <li>
-                <a href="/catalog?category=displays-signage" onClick={(e) => handleLinkClick(e, '/catalog?category=displays-signage', '')}>
-                  Architectural Displays
-                </a>
-              </li>
+              {CATALOG_CATEGORIES.map((category) => (
+                <li key={category.id}>
+                  <a
+                    href={`/catalog?category=${category.id}`}
+                    onClick={(e) => handleLinkClick(e, `/catalog?category=${category.id}`)}
+                  >
+                    {category.name}
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -117,38 +124,23 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPrivacy, onOpenTerms, onNa
             <h4 className="footer-heading">Quick Links</h4>
             <ul className="footer-links-list">
               <li>
-                <a href="#home" onClick={(e) => handleLinkClick(e, '/', '#home')}>
+                <a href="/" onClick={(e) => handleLinkClick(e, '/', '#home')}>
                   Home
                 </a>
               </li>
               <li>
-                <a href="/about" onClick={(e) => handleLinkClick(e, '/about', '')}>
+                <a href="/catalog" onClick={(e) => handleLinkClick(e, '/catalog')}>
+                  Catalog
+                </a>
+              </li>
+              <li>
+                <a href="/about" onClick={(e) => handleLinkClick(e, '/about')}>
                   About Us
                 </a>
               </li>
               <li>
-                <a href="/catalog" onClick={(e) => handleLinkClick(e, '/catalog', '')}>
-                  Catalog &amp; Collections
-                </a>
-              </li>
-              <li>
-                <a href="#manufacturing" onClick={(e) => handleLinkClick(e, '/', '#manufacturing')}>
-                  Manufacturing
-                </a>
-              </li>
-              <li>
-                <a href="#process" onClick={(e) => handleLinkClick(e, '/', '#process')}>
-                  Processes
-                </a>
-              </li>
-              <li>
-                <a href="#why-us" onClick={(e) => handleLinkClick(e, '/', '#why-us')}>
-                  Why Us
-                </a>
-              </li>
-              <li>
-                <a href="#contact" onClick={(e) => handleLinkClick(e, '/', '#contact')}>
-                  Contact
+                <a href="/contact" onClick={(e) => handleLinkClick(e, '/contact')}>
+                  Contact Us
                 </a>
               </li>
             </ul>
