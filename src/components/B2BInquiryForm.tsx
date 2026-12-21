@@ -14,9 +14,10 @@ import {
 import {
   ALLOWED_INQUIRY_FILE_EXTENSIONS,
   BUSINESS_EMAIL_ADDRESS,
-  BUSINESS_WHATSAPP_DIGITS,
   BUSINESS_WHATSAPP_NUMBER_DISPLAY,
   MAX_INQUIRY_FILE_SIZE_BYTES,
+  buildB2BWhatsAppFallbackMessage,
+  buildB2BWhatsAppFallbackUrl,
   buildB2BWhatsAppUrl,
   formatFileSize,
   isAllowedInquiryFileName,
@@ -104,6 +105,7 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({ initialCategory 
 
   const inFlightRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const successViewRef = useRef<HTMLDivElement>(null);
 
   // Synchronize initial category if passed from parent
   React.useEffect(() => {
@@ -111,6 +113,13 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({ initialCategory 
       setFormData((prev) => ({ ...prev, category: initialCategory }));
     }
   }, [initialCategory]);
+
+  // Ensure the success screen and Continue to WhatsApp button scroll into view on mobile & desktop
+  React.useEffect(() => {
+    if (submittedData && successViewRef.current) {
+      successViewRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [submittedData]);
 
   const validateField = (name: string, value: string): string | undefined => {
     switch (name) {
@@ -345,11 +354,23 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({ initialCategory 
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
+  const fallbackPayload = {
+    fullName: formData.fullName,
+    companyName: formData.companyName,
+    workEmail: formData.workEmail,
+    phone: formData.phone,
+    category: formData.category,
+    quantity: formData.quantity,
+    deliveryDate: formData.deliveryDate,
+    requirements: formData.requirements,
+    fileName: selectedFile?.name,
+  };
+
   const directFallbackMailto = `mailto:${BUSINESS_EMAIL_ADDRESS}?subject=${encodeURIComponent(
     `B2B Inquiry${formData.companyName.trim() ? ` | ${formData.companyName.trim()}` : ''}`
-  )}`;
+  )}&body=${encodeURIComponent(buildB2BWhatsAppFallbackMessage(fallbackPayload))}`;
 
-  const directFallbackWhatsApp = `https://wa.me/${BUSINESS_WHATSAPP_DIGITS}`;
+  const directFallbackWhatsApp = buildB2BWhatsAppFallbackUrl(fallbackPayload);
 
   return (
     <section className="section section-soft inquiry-section" id="contact">
@@ -412,7 +433,12 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({ initialCategory 
           {/* Right Column: Inquiry Form Card */}
           <div className="inquiry-form-card card-premium">
             {submittedData ? (
-              <div className="inquiry-success-view" role="status" aria-live="polite">
+              <div
+                ref={successViewRef}
+                className="inquiry-success-view"
+                role="status"
+                aria-live="polite"
+              >
                 <div className="inquiry-success-icon-wrap">
                   <CheckCircle2 size={48} className="inquiry-success-icon" />
                 </div>

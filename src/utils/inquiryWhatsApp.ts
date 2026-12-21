@@ -29,12 +29,20 @@ export const ALLOWED_INQUIRY_FILE_EXTENSIONS = [
 
 export const MAX_INQUIRY_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 
+const MAX_WHATSAPP_REQUIREMENTS_LENGTH = 1500;
+
+function trimForWhatsApp(text: string): string {
+  const cleaned = text.trim();
+  if (cleaned.length <= MAX_WHATSAPP_REQUIREMENTS_LENGTH) return cleaned;
+  return cleaned.slice(0, MAX_WHATSAPP_REQUIREMENTS_LENGTH).trimEnd() + '... (truncated)';
+}
+
 export function buildB2BWhatsAppMessage(data: B2BInquiryWhatsAppData): string {
   const deliveryLine = data.deliveryDate?.trim()
     ? data.deliveryDate.trim()
     : 'Not Provided';
   const requirementsBlock = data.requirements?.trim()
-    ? data.requirements.trim()
+    ? trimForWhatsApp(data.requirements)
     : 'Not Provided';
 
   const lines: string[] = [
@@ -77,8 +85,57 @@ export function buildB2BWhatsAppMessage(data: B2BInquiryWhatsAppData): string {
   return lines.join('\n');
 }
 
+export function buildB2BWhatsAppFallbackMessage(
+  data: Omit<B2BInquiryWhatsAppData, 'referenceId'>
+): string {
+  const deliveryLine = data.deliveryDate?.trim()
+    ? data.deliveryDate.trim()
+    : 'Not Provided';
+  const requirementsBlock = data.requirements?.trim()
+    ? trimForWhatsApp(data.requirements)
+    : 'Not Provided';
+
+  const lines: string[] = [
+    'Hello Inkspyra Industries Team,',
+    '',
+    'I am reaching out regarding a B2B inquiry (automated email submission was unavailable on the website).',
+    '',
+    'Customer Details',
+    `Name: ${data.fullName.trim() || 'Not Provided'}`,
+    `Company: ${data.companyName.trim() || 'Not Provided'}`,
+    `Email: ${data.workEmail.trim() || 'Not Provided'}`,
+    `Phone: ${data.phone.trim() || 'Not Provided'}`,
+    '',
+    'Project Requirements',
+    `Product Category: ${data.category.trim() || 'Not Provided'}`,
+    `Required Quantity: ${data.quantity.trim() || 'Not Provided'}`,
+    `Expected Delivery: ${deliveryLine}`,
+  ];
+
+  if (data.fileName?.trim()) {
+    lines.push(`Reference File (please attach in WhatsApp): ${data.fileName.trim()}`);
+  }
+
+  lines.push(
+    '',
+    'Additional Requirements:',
+    requirementsBlock,
+    '',
+    'Thank you.'
+  );
+
+  return lines.join('\n');
+}
+
 export function buildB2BWhatsAppUrl(data: B2BInquiryWhatsAppData): string {
   const message = buildB2BWhatsAppMessage(data);
+  return `https://wa.me/${BUSINESS_WHATSAPP_DIGITS}?text=${encodeURIComponent(message)}`;
+}
+
+export function buildB2BWhatsAppFallbackUrl(
+  data: Omit<B2BInquiryWhatsAppData, 'referenceId'>
+): string {
+  const message = buildB2BWhatsAppFallbackMessage(data);
   return `https://wa.me/${BUSINESS_WHATSAPP_DIGITS}?text=${encodeURIComponent(message)}`;
 }
 

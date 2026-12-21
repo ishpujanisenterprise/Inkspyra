@@ -528,6 +528,7 @@ async function sendResendEmail(
   });
 
   if (!response.ok) {
+    console.error(`Resend API returned HTTP ${response.status}`);
     return { ok: false, status: response.status };
   }
 

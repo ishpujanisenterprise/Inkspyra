@@ -2,8 +2,9 @@ import React, { useRef, useState } from 'react';
 import { X, ArrowRight, CheckCircle2, Shield, AlertCircle, MessageCircle } from 'lucide-react';
 import {
   BUSINESS_EMAIL_ADDRESS,
-  BUSINESS_WHATSAPP_DIGITS,
   BUSINESS_WHATSAPP_NUMBER_DISPLAY,
+  buildB2BWhatsAppFallbackMessage,
+  buildB2BWhatsAppFallbackUrl,
   buildB2BWhatsAppUrl,
 } from '../utils/inquiryWhatsApp';
 
@@ -189,6 +190,9 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({ isOpen, onClose, categor
                 Return to Website
               </button>
             </div>
+            <p className="inquiry-whatsapp-note">
+              Opening WhatsApp does not send a message automatically. Review your details and press Send inside WhatsApp.
+            </p>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="modal-form">
@@ -221,13 +225,35 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({ isOpen, onClose, categor
                   <p>{submitError}</p>
                   <div className="form-submit-error-links">
                     <a
-                      href={`https://wa.me/${BUSINESS_WHATSAPP_DIGITS}`}
+                      href={buildB2BWhatsAppFallbackUrl({
+                        fullName: formData.name,
+                        companyName: formData.company,
+                        workEmail: formData.email,
+                        phone: formData.phone,
+                        category: formData.category,
+                        quantity: formData.quantity,
+                        requirements: formData.notes,
+                      })}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
                       WhatsApp {BUSINESS_WHATSAPP_NUMBER_DISPLAY}
                     </a>
-                    <a href={`mailto:${BUSINESS_EMAIL_ADDRESS}`}>
+                    <a
+                      href={`mailto:${BUSINESS_EMAIL_ADDRESS}?subject=${encodeURIComponent(
+                        `B2B Inquiry${formData.company.trim() ? ` | ${formData.company.trim()}` : ''}`
+                      )}&body=${encodeURIComponent(
+                        buildB2BWhatsAppFallbackMessage({
+                          fullName: formData.name,
+                          companyName: formData.company,
+                          workEmail: formData.email,
+                          phone: formData.phone,
+                          category: formData.category,
+                          quantity: formData.quantity,
+                          requirements: formData.notes,
+                        })
+                      )}`}
+                    >
                       Email {BUSINESS_EMAIL_ADDRESS}
                     </a>
                   </div>
