@@ -223,16 +223,16 @@ export const CATALOG_CATEGORIES: CatalogCategory[] = [
         title: 'Premium Dry Fruit Boxes',
         categoryLabel: 'Premium Packaging',
         description: 'Multi-compartment presentation boxes with transparent crystal acrylic lids and satin ribbon ties.',
-        image: '/images/catalog-premium-dry-fruit-box.jpg',
-        alt: 'Four-compartment luxury dry fruit wooden box with clear acrylic lid and burgundy ribbon'
+        image: '/images/catalog-packaging-dry-fruit-boxes.jpg',
+        alt: 'Open ivory linen-textured luxury dry-fruit gift box with brass hardware and six divided trays holding almonds, cashews, pistachios, walnuts, golden raisins, dates, and figs'
       },
       {
         id: 'custom-product-packaging',
         title: 'Custom Product Packaging',
         categoryLabel: 'Premium Packaging',
         description: 'Tailored rigid packaging, die-cut protective inserts, and precision corporate brand embossing.',
-        image: '/images/hero-luxury-boxes.jpg',
-        alt: 'Bespoke rigid presentation packaging box with custom internal nesting'
+        image: '/images/catalog-custom-product-packaging.jpg',
+        alt: 'Open matte midnight-navy bespoke rigid box with blind-embossed lid and multi-layered champagne-ivory precision die-cut protective insert cradling corporate products'
       },
       {
         id: 'rigid-presentation-boxes',
@@ -247,8 +247,8 @@ export const CATALOG_CATEGORIES: CatalogCategory[] = [
         title: 'Personalised Brand Packaging',
         categoryLabel: 'Premium Packaging',
         description: 'Bespoke corporate brand packaging with metallic hot stamping, custom textures, and ribbon pulls.',
-        image: '/images/hero-luxury-packaging.png',
-        alt: 'Personalised luxury brand packaging ensemble with laser-cut wood and navy boxes'
+        image: '/images/catalog-personalised-brand-packaging.jpg',
+        alt: 'Coordinated luxury corporate branded packaging ensemble featuring champagne-gold hot-foil stamping, textured linen navy magnetic box with grosgrain ribbon pull tab, cotton drawer box with satin pull loop, and ivory ribboned box'
       }
     ]
   },
@@ -280,16 +280,16 @@ export const CATALOG_CATEGORIES: CatalogCategory[] = [
         title: 'MDF Wedding Invitation Boxes',
         categoryLabel: 'MDF Creations',
         description: 'Bespoke invitation boxes with floral jali patterns, gold metallic inserts, and personalized engravings.',
-        image: '/images/cat-wedding.jpg',
-        alt: 'Intricate MDF wedding invitation box with engraved gold nameplate'
+        image: '/images/mdf-wedding-invitation-boxes-new.jpg',
+        alt: 'Open ivory matte-duco rigid MDF Indian wedding invitation box with brass hinges and clasp, laser-cut arched jaali lid panel, deep maroon velvet cavity, and ribbon-banded blind-embossed ivory invitation suite'
       },
       {
         id: 'mdf-gift-hampers',
         title: 'MDF Gift Hampers',
         categoryLabel: 'MDF Creations',
         description: 'Multi-tier festive hampers, custom internal dividers, and durable laser-joined corners.',
-        image: '/images/hero-luxury-boxes.jpg',
-        alt: 'Handcrafted MDF gift hamper box with partitioned internal storage'
+        image: '/images/mdf-gift-hampers-new.jpg',
+        alt: 'Two-tone matte navy and champagne-beige duco-painted rigid MDF gift hamper tray with oval cutout side handles, brass corner brackets, front laser-cut jaali fretwork, slotted MDF dividers, and curated dry-fruit jars, candle, and keepsake boxes'
       },
       {
         id: 'mdf-desk-organisers',
@@ -320,8 +320,8 @@ export const CATALOG_CATEGORIES: CatalogCategory[] = [
         title: 'MDF Trays & Platters',
         categoryLabel: 'MDF Creations',
         description: 'Laser-crafted serving trays, intricate fretwork borders, and reinforced ergonomic handles.',
-        image: '/images/hero-luxury-packaging.png',
-        alt: 'MDF decorative laser-cut serving tray with intricate fretwork lid'
+        image: '/images/mdf-trays-and-platters-new.jpg',
+        alt: 'Four-piece engineered MDF serveware collection featuring a rectangular navy geometric serving tray with cutout handles, a scalloped round ivory tray with brass handles, a low-profile oval sage-and-ivory enameled MDF platter, and a round floral MDF platter'
       },
       {
         id: 'mdf-event-decor',
@@ -466,24 +466,24 @@ export const CATALOG_CATEGORIES: CatalogCategory[] = [
         title: 'Event & Exhibition Signage',
         categoryLabel: 'Displays & Signage',
         description: 'Freestanding branded totems, expo directional boards, and welcome entrance signage.',
-        image: '/images/serve-events.jpg',
-        alt: 'Freestanding branded event signage and exhibition branding displays'
+        image: '/images/event-exhibition-signage-new.jpg',
+        alt: 'Corporate exhibition signage ensemble in a sunlit limestone and ribbed-oak atrium featuring a freestanding chamfered muted-navy branding totem with brass side trim and raised 3D SOLVANE lettering, a framed warm-ivory directional wayfinding board with Registration, Conference Hall, and Exhibition Zone arrows, and a frosted-acrylic Welcome SOLVANE EXPO sign on a stepped navy plinth'
       },
       {
         id: 'tabletop-branding-displays',
         title: 'Tabletop Branding Displays',
         categoryLabel: 'Displays & Signage',
         description: 'Compact executive meeting room displays, conference table markers, and QR standees.',
-        image: '/images/acrylic-sign.jpg',
-        alt: 'Tabletop acrylic branding display for conference and meeting rooms'
+        image: '/images/table-top-branding-display-new.jpg',
+        alt: 'Three compact tabletop branding displays on a pale travertine reception counter: a clear beveled optical acrylic stand in a navy MDF groove base, an angled champagne-beige MDF stand with raised 3D navy lettering, and a small frosted acrylic reception plaque in a walnut base'
       },
       {
         id: 'decorative-name-boards',
         title: 'Decorative Name Boards',
         categoryLabel: 'Displays & Signage',
         description: 'Executive cabin door plates, architectural floor directory boards, and directional plaques.',
-        image: '/images/acrylic-nameplate.jpg',
-        alt: 'Architectural acrylic and hardwood executive door and desk name board'
+        image: '/images/decorative-name-boards-new.jpg',
+        alt: 'Three layered decorative entrance name boards showcasing a navy and champagne-beige MDF plaque with brass standoffs, an arched frosted acrylic plaque with 3D navy lettering, and a walnut MDF and ivory acrylic studio board on a travertine ledge'
       },
       {
         id: 'custom-architectural-displays',
