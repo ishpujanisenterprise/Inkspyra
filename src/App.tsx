@@ -13,6 +13,7 @@ import { B2BInquiryForm } from './components/B2BInquiryForm';
 import { Footer } from './components/Footer';
 import { AboutPage } from './components/AboutPage/AboutPage';
 import { CatalogPage } from './components/CatalogPage/CatalogPage';
+import { ContactPage } from './components/ContactPage/ContactPage';
 import { ProductShowcasePage } from './components/ProductShowcase/ProductShowcasePage';
 import { parseProductRoute, getProductShowcase } from './data/productShowcases';
 import { QuoteModal } from './components/QuoteModal';
@@ -37,6 +38,9 @@ export function normalizeRoutePath(rawPath: string): string {
   }
   if (trimmed === '/about' || trimmed.startsWith('/about/')) {
     return '/about';
+  }
+  if (trimmed === '/contact' || trimmed.startsWith('/contact/')) {
+    return '/contact';
   }
   return '/';
 }
@@ -63,6 +67,9 @@ export function App() {
         window.history.replaceState({}, '', cleanUrl);
       } else if (raw.startsWith('/about/') && raw !== '/about') {
         const cleanUrl = '/about' + (window.location.search || '') + (window.location.hash || '');
+        window.history.replaceState({}, '', cleanUrl);
+      } else if (raw.startsWith('/contact/') && raw !== '/contact') {
+        const cleanUrl = '/contact' + (window.location.search || '') + (window.location.hash || '');
         window.history.replaceState({}, '', cleanUrl);
       }
     }
@@ -235,6 +242,18 @@ export function App() {
             <main id="main-content" className="about-route-main">
               <AboutPage
                 onOpenQuote={handleOpenQuote}
+                onNavigate={handleNavigate}
+                onOpenPrivacy={() => setLegalModalType('privacy')}
+                onOpenTerms={() => setLegalModalType('terms')}
+              />
+            </main>
+          );
+        }
+
+        if (currentPath === '/contact') {
+          return (
+            <main id="main-content" className="contact-route-main">
+              <ContactPage
                 onNavigate={handleNavigate}
                 onOpenPrivacy={() => setLegalModalType('privacy')}
                 onOpenTerms={() => setLegalModalType('terms')}

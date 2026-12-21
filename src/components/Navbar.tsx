@@ -17,13 +17,18 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const isCatalog = currentPath === '/catalog' || currentPath.startsWith('/catalog');
   const isAbout = currentPath === '/about' || currentPath.startsWith('/about');
-  const isHome = !isCatalog && !isAbout;
+  const isContact = currentPath === '/contact' || currentPath.startsWith('/contact');
+  const isHome = !isCatalog && !isAbout && !isContact;
 
   const [activeSection, setActiveSection] = useState(
-    isAbout ? 'about' : isCatalog ? 'catalog' : 'home'
+    isContact ? 'contact' : isAbout ? 'about' : isCatalog ? 'catalog' : 'home'
   );
 
   useEffect(() => {
+    if (currentPath === '/contact' || currentPath.startsWith('/contact')) {
+      setActiveSection('contact');
+      return;
+    }
     if (currentPath === '/about' || currentPath.startsWith('/about')) {
       setActiveSection('about');
       return;
@@ -62,7 +67,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     { label: 'Catalog', href: '/catalog', path: '/catalog', id: 'catalog' },
     { label: 'Acrylic Creations', href: '#acrylic', path: '/', id: 'acrylic' },
     { label: 'About Us', href: '/about', path: '/about', id: 'about' },
-    { label: 'Contact', href: '#contact', path: '/', id: 'contact' },
+    { label: 'Contact Us', href: '/contact', path: '/contact', id: 'contact' },
   ];
 
   const handleLinkClick = (
@@ -79,7 +84,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     if (onNavigate) {
       onNavigate(path, targetHash);
     } else {
-      if (path === '/about' || path === '/catalog') {
+      if (path === '/about' || path === '/catalog' || path === '/contact') {
         window.location.href = path;
       } else {
         if (window.location.pathname !== '/') {
@@ -121,6 +126,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                   ? isCatalog
                   : link.id === 'about'
                   ? isAbout
+                  : link.id === 'contact'
+                  ? isContact
                   : isHome && activeSection === link.id;
 
               return (
@@ -173,6 +180,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                     ? isCatalog
                     : link.id === 'about'
                     ? isAbout
+                    : link.id === 'contact'
+                    ? isContact
                     : isHome && activeSection === link.id;
 
                 return (

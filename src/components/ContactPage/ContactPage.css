@@ -1,0 +1,881 @@
+/* ==========================================================================
+   INKSPYRA INDUSTRIES — Dedicated Premium Contact Us Page Styles (/contact)
+   Editorial Luxury Manufacturing Aesthetic | Alabaster, Ivory, Champagne & Navy
+   ========================================================================== */
+
+.contact-page {
+  --cp-bg: #FFFFFF;
+  --cp-alabaster: #FBF9F5;
+  --cp-champagne: #E9E1D4;
+  --cp-champagne-soft: rgba(233, 225, 212, 0.42);
+  --cp-navy: #0F274A;
+  --cp-navy-deep: #0B1D38;
+  --cp-wine: #8B1A2B;
+  --cp-ink: #0E1A2C;
+  --cp-body: #475467;
+  --cp-muted: #667085;
+  --cp-line: rgba(15, 39, 74, 0.12);
+  --cp-line-strong: rgba(15, 39, 74, 0.24);
+  --cp-whatsapp: #1C7C46;
+  --cp-whatsapp-hover: #156337;
+  --cp-error: #B42318;
+  --cp-error-bg: #FEF3F2;
+  --cp-error-border: rgba(180, 35, 24, 0.28);
+  --cp-success: #067647;
+  --cp-success-bg: #ECFDF3;
+  --cp-success-border: rgba(6, 118, 71, 0.28);
+  --cp-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  position: relative;
+  width: 100%;
+  background-color: var(--cp-bg);
+  color: var(--cp-ink);
+  font-family: var(--font-body, 'Inter', sans-serif);
+  padding-top: 4.5rem;
+  overflow-x: clip;
+  z-index: 2;
+  -webkit-font-smoothing: antialiased;
+}
+
+.cp-container {
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 clamp(1.25rem, 4vw, 3rem);
+  box-sizing: border-box;
+}
+
+/* Shared Eyebrow */
+.cp-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0 0 1rem 0;
+  font-family: var(--font-heading, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--cp-wine);
+  line-height: 1.2;
+}
+
+.cp-eyebrow-rule {
+  display: inline-block;
+  width: 26px;
+  height: 1px;
+  background-color: currentColor;
+  flex-shrink: 0;
+}
+
+.cp-eyebrow-light {
+  color: var(--cp-champagne);
+}
+
+/* ==========================================================================
+   A. EDITORIAL HERO SECTION
+   ========================================================================== */
+.cp-hero {
+  background-color: var(--cp-alabaster);
+  border-bottom: 1px solid var(--cp-line);
+  padding: clamp(3rem, 7vw, 5.5rem) 0 clamp(2.75rem, 6vw, 4.75rem) 0;
+}
+
+.cp-hero-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 2.25rem;
+}
+
+.cp-hero-copy {
+  max-width: 720px;
+}
+
+.cp-hero-title {
+  font-family: var(--font-serif, 'Playfair Display', Georgia, serif);
+  font-size: clamp(2.35rem, 5.2vw, 4.1rem);
+  font-weight: 600;
+  line-height: 1.09;
+  letter-spacing: -0.025em;
+  color: var(--cp-navy);
+  margin: 0 0 1.25rem 0;
+}
+
+.cp-hero-title em {
+  font-style: italic;
+  font-weight: 500;
+  color: var(--cp-wine);
+}
+
+.cp-hero-lead {
+  font-size: clamp(0.98rem, 1.35vw, 1.12rem);
+  line-height: 1.7;
+  color: var(--cp-body);
+  margin: 0;
+  max-width: 56ch;
+}
+
+.cp-hero-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--cp-champagne);
+  margin: 0;
+}
+
+.cp-hero-meta dt {
+  font-family: var(--font-heading, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--cp-muted);
+  margin-bottom: 0.3rem;
+}
+
+.cp-hero-meta dd {
+  margin: 0;
+  font-family: var(--font-heading, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--cp-navy);
+  line-height: 1.35;
+}
+
+/* ==========================================================================
+   B. MAIN CONTACT INFORMATION & ENQUIRY FORM (Two-Column Desktop)
+   ========================================================================== */
+.cp-main-section {
+  background-color: var(--cp-bg);
+  padding: clamp(3rem, 6vw, 5.5rem) 0;
+}
+
+.cp-main-grid {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(2.75rem, 5vw, 4.5rem);
+}
+
+/* LEFT COLUMN — Contact Details & WhatsApp */
+.cp-info-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.cp-section-title {
+  font-family: var(--font-serif, 'Playfair Display', Georgia, serif);
+  font-size: clamp(1.75rem, 3vw, 2.35rem);
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.015em;
+  color: var(--cp-navy);
+  margin: 0 0 0.7rem 0;
+}
+
+.cp-info-intro {
+  font-size: 0.96rem;
+  line-height: 1.65;
+  color: var(--cp-body);
+  margin: 0;
+  max-width: 44ch;
+}
+
+.cp-brand-label {
+  font-family: var(--font-heading, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--cp-navy);
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--cp-champagne);
+  margin: 0;
+}
+
+.cp-contact-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+}
+
+.cp-contact-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding-bottom: 1.35rem;
+  border-bottom: 1px solid var(--cp-line);
+}
+
+.cp-contact-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 6px;
+  background-color: var(--cp-alabaster);
+  border: 1px solid var(--cp-champagne);
+  color: var(--cp-navy);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.cp-contact-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.cp-contact-label {
+  font-family: var(--font-heading, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cp-muted);
+}
+
+.cp-contact-link {
+  font-family: var(--font-heading, 'Plus Jakarta Sans', sans-serif);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--cp-navy);
+  line-height: 1.5;
+  text-decoration: none;
+  transition: color 0.2s ease;
+  word-break: break-word;
+}
+
+.cp-contact-link:hover {
+  color: var(--cp-wine);
+}
+
+.cp-contact-link-address {
+  font-weight: 500;
+  font-size: 0.95rem;
+}
+
+/* C. Prominent WhatsApp Card */
+.cp-whatsapp-card {
+  background-color: var(--cp-alabaster);
+  border: 1px solid var(--cp-champagne);
+  border-radius: 8px;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.cp-whatsapp-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.cp-whatsapp-card-title {
+  font-family: var(--font-serif, 'Playfair Display', Georgia, serif);
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--cp-navy);
+  margin: 0;
+}
+
+.cp-whatsapp-card-text {
+  font-size: 0.88rem;
+  line-height: 1.58;
+  color: var(--cp-body);
+  margin: 0;
+}
+
+.cp-btn-whatsapp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  width: 100%;
+  background-color: var(--cp-whatsapp);
+  color: #FFFFFF;
+  font-family: var(--font-heading, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  padding: 0.9rem 1.4rem;
+  border-radius: 6px;
+  border: 1px solid var(--cp-whatsapp);
+  text-decoration: none;
+  transition: background-color 0.24s var(--cp-ease), transform 0.24s var(--cp-ease), box-shadow 0.24s var(--cp-ease);
+}
+
+.cp-btn-whatsapp:hover {
+  background-color: var(--cp-whatsapp-hover);
+  border-color: var(--cp-whatsapp-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px -6px rgba(28, 124, 70, 0.35);
+}
+
+/* RIGHT COLUMN — Enquiry Form */
+.cp-form-panel {
+  background-color: var(--cp-alabaster);
+  border: 1px solid var(--cp-champagne);
+  border-radius: 10px;
+  padding: clamp(1.5rem, 3.8vw, 2.75rem);
+  scroll-margin-top: 96px;
+}
+
+.cp-form-header {
+  margin-bottom: 1.75rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--cp-line);
+}
+
+.cp-form-title {
+  font-family: var(--font-serif, 'Playfair Display', Georgia, serif);
+  font-size: clamp(1.55rem, 2.5vw, 2rem);
+  font-weight: 600;
+  color: var(--cp-navy);
+  margin: 0 0 0.45rem 0;
+  line-height: 1.2;
+}
+
+.cp-form-subtitle {
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--cp-body);
+  margin: 0;
+}
+
+.cp-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.cp-form-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+
+.cp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.cp-label {
+  font-family: var(--font-heading, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--cp-navy);
+  letter-spacing: 0.015em;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.cp-required {
+  color: var(--cp-wine);
+  font-weight: 700;
+}
+
+.cp-optional {
+  font-weight: 400;
+  font-size: 0.74rem;
+  color: var(--cp-muted);
+  margin-left: 0.25rem;
+}
+
+.cp-input,
+.cp-select,
+.cp-textarea {
+  width: 100%;
+  background-color: #FFFFFF;
+  color: var(--cp-ink);
+  border: 1px solid var(--cp-line-strong);
+  border-radius: 6px;
+  padding: 0.82rem 0.95rem;
+  font-family: var(--font-body, 'Inter', sans-serif);
+  font-size: 0.96rem;
+  line-height: 1.5;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  box-sizing: border-box;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.cp-input::placeholder,
+.cp-textarea::placeholder {
+  color: #98A2B3;
+}
+
+.cp-input:focus,
+.cp-select:focus,
+.cp-textarea:focus {
+  outline: none;
+  border-color: var(--cp-navy);
+  box-shadow: 0 0 0 3px rgba(15, 39, 74, 0.1);
+}
+
+.cp-input-error,
+.cp-select-error,
+.cp-textarea-error {
+  border-color: var(--cp-error);
+}
+
+.cp-input-error:focus,
+.cp-select-error:focus,
+.cp-textarea-error:focus {
+  border-color: var(--cp-error);
+  box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.12);
+}
+
+.cp-select-wrap {
+  position: relative;
+}
+
+.cp-select {
+  padding-right: 2.5rem;
+  cursor: pointer;
+}
+
+.cp-select-chevron {
+  position: absolute;
+  right: 0.9rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--cp-muted);
+  pointer-events: none;
+}
+
+.cp-textarea {
+  resize: vertical;
+  min-height: 132px;
+}
+
+.cp-field-error {
+  font-size: 0.78rem;
+  color: var(--cp-error);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  line-height: 1.35;
+}
+
+.cp-btn-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  width: 100%;
+  background-color: var(--cp-navy);
+  color: #FFFFFF;
+  font-family: var(--font-heading, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  padding: 0.98rem 1.75rem;
+  border: 1px solid var(--cp-navy);
+  border-radius: 6px;
+  cursor: pointer;
+  margin-top: 0.35rem;
+  transition: background-color 0.25s var(--cp-ease), border-color 0.25s var(--cp-ease), transform 0.25s var(--cp-ease);
+}
+
+.cp-btn-submit:hover:not(:disabled) {
+  background-color: var(--cp-wine);
+  border-color: var(--cp-wine);
+  transform: translateY(-1px);
+}
+
+.cp-btn-submit:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.cp-spinner {
+  animation: cpSpin 0.8s linear infinite;
+}
+
+@keyframes cpSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.cp-form-footnote {
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--cp-muted);
+  margin: 0.15rem 0 0 0;
+}
+
+/* Status Banners (Success / Error / Direct Dispatch Handoff) */
+.cp-status-banner {
+  border-radius: 8px;
+  padding: 1.25rem 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-top: 0.25rem;
+}
+
+.cp-status-success {
+  background-color: var(--cp-success-bg);
+  border: 1px solid var(--cp-success-border);
+  color: #054F31;
+}
+
+.cp-status-error {
+  background-color: var(--cp-error-bg);
+  border: 1px solid var(--cp-error-border);
+  color: #7A271A;
+}
+
+.cp-status-handoff {
+  background-color: #FFFFFF;
+  border: 1px solid var(--cp-champagne);
+  border-left: 3px solid var(--cp-navy);
+  color: var(--cp-ink);
+}
+
+.cp-status-head {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: var(--font-heading, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.cp-status-body {
+  font-size: 0.87rem;
+  line-height: 1.58;
+  margin: 0;
+  color: var(--cp-body);
+}
+
+.cp-status-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-top: 0.35rem;
+}
+
+.cp-handoff-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.78rem 1.2rem;
+  border-radius: 6px;
+  font-family: var(--font-heading, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.cp-handoff-whatsapp {
+  background-color: var(--cp-whatsapp);
+  color: #FFFFFF;
+}
+
+.cp-handoff-whatsapp:hover {
+  background-color: var(--cp-whatsapp-hover);
+  transform: translateY(-1px);
+}
+
+.cp-handoff-email {
+  background-color: var(--cp-navy);
+  color: #FFFFFF;
+}
+
+.cp-handoff-email:hover {
+  background-color: var(--cp-navy-deep);
+  transform: translateY(-1px);
+}
+
+.cp-reset-btn {
+  align-self: flex-start;
+  font-family: var(--font-heading, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--cp-navy);
+  border-bottom: 1px solid var(--cp-line-strong);
+  padding: 0.2rem 0;
+  cursor: pointer;
+  margin-top: 0.35rem;
+}
+
+.cp-reset-btn:hover {
+  color: var(--cp-wine);
+  border-bottom-color: var(--cp-wine);
+}
+
+/* ==========================================================================
+   D. LOCATION SECTION — FIND US
+   ========================================================================== */
+.cp-location-section {
+  background-color: var(--cp-alabaster);
+  border-top: 1px solid var(--cp-line);
+  border-bottom: 1px solid var(--cp-line);
+  padding: clamp(3.25rem, 6vw, 5.25rem) 0;
+}
+
+.cp-location-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.cp-location-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.cp-location-address {
+  font-family: var(--font-body, 'Inter', sans-serif);
+  font-style: normal;
+  font-size: 1rem;
+  line-height: 1.72;
+  color: var(--cp-body);
+  max-width: 38ch;
+  margin: 0;
+}
+
+.cp-location-address strong {
+  display: block;
+  font-family: var(--font-heading, 'Plus Jakarta Sans', sans-serif);
+  font-weight: 700;
+  color: var(--cp-navy);
+  margin-bottom: 0.25rem;
+}
+
+.cp-directions-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background-color: #FFFFFF;
+  color: var(--cp-navy);
+  border: 1px solid var(--cp-navy);
+  border-radius: 6px;
+  padding: 0.8rem 1.4rem;
+  font-family: var(--font-heading, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  margin-top: 0.4rem;
+  transition: background-color 0.22s ease, color 0.22s ease, transform 0.22s ease;
+}
+
+.cp-directions-link:hover {
+  background-color: var(--cp-navy);
+  color: #FFFFFF;
+  transform: translateY(-1px);
+}
+
+.cp-map-frame {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  min-height: 280px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--cp-champagne);
+  background-color: #ECE7DD;
+}
+
+.cp-map-iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+/* ==========================================================================
+   E. FINAL CALL-TO-ACTION SECTION
+   ========================================================================== */
+.cp-cta-section {
+  background-color: var(--cp-navy);
+  color: #FBF9F5;
+  padding: clamp(3.75rem, 7vw, 5.75rem) 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.cp-cta-inner {
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.15rem;
+}
+
+.cp-cta-title {
+  font-family: var(--font-serif, 'Playfair Display', Georgia, serif);
+  font-size: clamp(2rem, 4.4vw, 3.2rem);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: #FBF9F5;
+  margin: 0;
+}
+
+.cp-cta-text {
+  font-size: clamp(0.96rem, 1.25vw, 1.08rem);
+  line-height: 1.65;
+  color: rgba(251, 249, 245, 0.8);
+  margin: 0;
+  max-width: 52ch;
+}
+
+.cp-cta-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  width: 100%;
+  margin-top: 0.6rem;
+}
+
+.cp-cta-btn-light {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  background-color: #FBF9F5;
+  color: var(--cp-navy);
+  border: 1px solid #FBF9F5;
+  border-radius: 6px;
+  padding: 0.92rem 1.7rem;
+  font-family: var(--font-heading, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background-color 0.24s ease, border-color 0.24s ease, transform 0.24s ease;
+}
+
+.cp-cta-btn-light:hover {
+  background-color: var(--cp-champagne);
+  border-color: var(--cp-champagne);
+  transform: translateY(-1px);
+}
+
+.cp-cta-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  background-color: transparent;
+  color: #FBF9F5;
+  border: 1px solid rgba(233, 225, 212, 0.5);
+  border-radius: 6px;
+  padding: 0.92rem 1.7rem;
+  font-family: var(--font-heading, 'Plus Jakarta Sans', sans-serif);
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  transition: background-color 0.24s ease, border-color 0.24s ease, transform 0.24s ease;
+}
+
+.cp-cta-btn-outline:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: var(--cp-champagne);
+  transform: translateY(-1px);
+}
+
+/* ==========================================================================
+   TABLET & DESKTOP BREAKPOINTS
+   ========================================================================== */
+@media (min-width: 640px) {
+  .cp-form-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cp-status-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .cp-cta-actions {
+    flex-direction: row;
+    width: auto;
+  }
+
+  .cp-btn-whatsapp,
+  .cp-btn-submit {
+    width: auto;
+  }
+
+  .cp-btn-submit {
+    min-width: 210px;
+  }
+
+  .cp-btn-whatsapp {
+    align-self: flex-start;
+  }
+}
+
+@media (min-width: 1024px) {
+  .contact-page {
+    padding-top: 4.5rem;
+  }
+
+  .cp-hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+    align-items: end;
+    gap: clamp(3rem, 6vw, 5.5rem);
+  }
+
+  .cp-hero-meta {
+    grid-template-columns: 1fr;
+    gap: 1.15rem;
+    border-top: none;
+    border-left: 1px solid var(--cp-champagne);
+    padding-top: 0;
+    padding-left: 2rem;
+  }
+
+  .cp-main-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+    align-items: start;
+    gap: clamp(3rem, 6vw, 5rem);
+  }
+
+  .cp-info-col {
+    position: sticky;
+    top: 108px;
+  }
+
+  .cp-location-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+    align-items: center;
+    gap: clamp(2.5rem, 5vw, 4.5rem);
+  }
+
+  .cp-map-frame {
+    aspect-ratio: 16 / 9;
+    min-height: 360px;
+  }
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .contact-page *,
+  .contact-page *::before,
+  .contact-page *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
