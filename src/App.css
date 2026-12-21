@@ -2534,14 +2534,14 @@ section[id],
   scroll-margin-top: 78px;
 }
 
-/* Premium Editorial Horizontal Heading Panel (Inspired by Image 1 Luxury Reference) */
+/* Premium Editorial Horizontal Heading Panel */
 .industries-editorial-heading-panel {
   position: relative;
   width: 100%;
-  background-color: #F2E9DC; /* Soft Champagne Sand */
-  background: #F2E9DC;
-  border-top: 1px solid #E2D4C1;
-  border-bottom: 1px solid #E2D4C1;
+  background-color: transparent;
+  background: transparent;
+  border-top: none;
+  border-bottom: none;
   padding: clamp(3.25rem, 5.2vw, 4.75rem) 0;
 }
 
@@ -2550,14 +2550,14 @@ section[id],
   max-width: 100%;
   margin: 0;
   padding: 0 clamp(1.75rem, 3.2vw, 3rem);
-  text-align: left;
+  text-align: center;
   box-sizing: border-box;
 }
 
 .industries-eyebrow-row {
   display: inline-flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
   gap: 12px;
   margin-bottom: 0.95rem;
 }
@@ -2584,8 +2584,8 @@ section[id],
   font-weight: 700;
   line-height: 1.16;
   letter-spacing: -0.015em;
-  margin: 0 0 0.95rem 0;
-  text-align: left;
+  margin: 0 auto 0.95rem auto;
+  text-align: center;
   max-width: 960px;
 }
 
@@ -2603,8 +2603,8 @@ section[id],
   line-height: 1.65;
   color: #475467;
   max-width: 680px;
-  margin: 0;
-  text-align: left;
+  margin: 0 auto;
+  text-align: center;
 }
 
 @media (max-width: 1024px) {
