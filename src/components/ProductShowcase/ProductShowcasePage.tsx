@@ -13,6 +13,9 @@ import {
 } from '../../data/productShowcases';
 import { ProductLightbox } from './ProductLightbox';
 import { WeddingInvitationBoxesView } from './WeddingInvitationBoxesView';
+import { WeddingHampersView } from './WeddingHampersView';
+import { CeremonialTraysView } from './CeremonialTraysView';
+import { EventDecorView } from './EventDecorView';
 import { Footer } from '../Footer';
 import './ProductShowcasePage.css';
 
@@ -37,19 +40,27 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
 
   const isWeddingInvitationBoxes =
     product.categoryId === 'luxury-wedding' && product.slug === 'wedding-invitation-boxes';
+  const isWeddingHampers =
+    product.categoryId === 'luxury-wedding' && product.slug === 'wedding-hampers';
+  const isCeremonialTrays =
+    product.categoryId === 'luxury-wedding' && product.slug === 'ceremonial-trays-platters';
+  const isEventDecor =
+    product.categoryId === 'luxury-wedding' && product.slug === 'event-decor-table-elements';
+  const isDedicatedCollection =
+    isWeddingInvitationBoxes || isWeddingHampers || isCeremonialTrays || isEventDecor;
 
   const related = getRelatedProductShowcases(product, 3);
 
   // Sync document title & reset lightbox on product change
   useEffect(() => {
-    if (isWeddingInvitationBoxes) return;
+    if (isDedicatedCollection) return;
     document.title = `${product.name} — ${product.categoryName} | INKSPYRA INDUSTRIES`;
     setLightboxIndex(null);
-  }, [product, isWeddingInvitationBoxes]);
+  }, [product, isDedicatedCollection]);
 
   // Subtle editorial scroll reveals (safe against anchor jumps)
   useEffect(() => {
-    if (isWeddingInvitationBoxes) return;
+    if (isDedicatedCollection) return;
     const root = pageRef.current;
     if (!root) return;
 
@@ -90,11 +101,44 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
       observer.disconnect();
       window.removeEventListener('scroll', revealVisibleOrPassed);
     };
-  }, [product.slug, isWeddingInvitationBoxes]);
+  }, [product.slug, isDedicatedCollection]);
 
   if (isWeddingInvitationBoxes) {
     return (
       <WeddingInvitationBoxesView
+        onOpenQuote={onOpenQuote}
+        onNavigate={onNavigate}
+        onOpenPrivacy={onOpenPrivacy}
+        onOpenTerms={onOpenTerms}
+      />
+    );
+  }
+
+  if (isWeddingHampers) {
+    return (
+      <WeddingHampersView
+        onOpenQuote={onOpenQuote}
+        onNavigate={onNavigate}
+        onOpenPrivacy={onOpenPrivacy}
+        onOpenTerms={onOpenTerms}
+      />
+    );
+  }
+
+  if (isCeremonialTrays) {
+    return (
+      <CeremonialTraysView
+        onOpenQuote={onOpenQuote}
+        onNavigate={onNavigate}
+        onOpenPrivacy={onOpenPrivacy}
+        onOpenTerms={onOpenTerms}
+      />
+    );
+  }
+
+  if (isEventDecor) {
+    return (
+      <EventDecorView
         onOpenQuote={onOpenQuote}
         onNavigate={onNavigate}
         onOpenPrivacy={onOpenPrivacy}

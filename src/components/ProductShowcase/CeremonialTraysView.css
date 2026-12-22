@@ -1,0 +1,517 @@
+/* ==========================================================================
+   INKSPYRA INDUSTRIES — CEREMONIAL TRAYS & PLATTERS (Listing & Detail)
+   Strictly scoped to .ct-* selectors — mirrors Wedding Invitation Boxes & Hampers
+   Palette: Warm Alabaster (#FBF9F5) · Ink Navy (#0F274A) · Heritage Wine (#760D20)
+   ========================================================================== */
+
+.ct-page {
+  --ct-bg: #FBF9F5;
+  --ct-surface: #F3EDE3;
+  --ct-navy: #0F274A;
+  --ct-wine: #760D20;
+  --ct-ink: #1B2430;
+  --ct-body: #52555A;
+  --ct-muted: #787167;
+  --ct-line: rgba(15, 39, 74, 0.11);
+  --ct-serif: var(--font-serif, 'Playfair Display', Georgia, serif);
+  --ct-sans: var(--font-heading, 'Plus Jakarta Sans', sans-serif);
+  --ct-body-font: var(--font-body, 'Inter', sans-serif);
+  --ct-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  background-color: var(--ct-bg);
+  color: var(--ct-ink);
+  min-height: 100vh;
+  overflow-x: clip;
+  font-family: var(--ct-body-font);
+  -webkit-font-smoothing: antialiased;
+}
+
+.ct-container {
+  width: 100%;
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 0 clamp(1rem, 4vw, 3rem);
+  box-sizing: border-box;
+}
+
+.ct-page a:focus-visible,
+.ct-page button:focus-visible {
+  outline: 2px solid var(--ct-wine);
+  outline-offset: 3px;
+}
+
+/* ==========================================================================
+   TOP BAR — CLEAN BREADCRUMBS & BACK LINK
+   ========================================================================== */
+.ct-topbar {
+  border-bottom: 1px solid var(--ct-line);
+  background-color: var(--ct-bg);
+}
+
+.ct-topbar-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding-top: 0.85rem;
+  padding-bottom: 0.85rem;
+}
+
+.ct-breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.28rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-family: var(--ct-sans);
+  font-size: 0.7rem;
+  letter-spacing: 0.03em;
+  color: var(--ct-muted);
+}
+
+.ct-breadcrumbs a {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.ct-breadcrumbs a:hover {
+  color: var(--ct-wine);
+}
+
+.ct-crumb-sep {
+  display: flex;
+  align-items: center;
+  opacity: 0.5;
+}
+
+.ct-crumb-current {
+  color: var(--ct-navy);
+  font-weight: 600;
+}
+
+.ct-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--ct-sans);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ct-wine);
+  text-decoration: none;
+  width: fit-content;
+  transition: gap 0.22s var(--ct-ease), opacity 0.2s ease;
+}
+
+.ct-back-link:hover {
+  gap: 0.6rem;
+  opacity: 0.85;
+}
+
+/* ==========================================================================
+   LISTING VIEW — MINIMAL HEADER + 4-PRODUCT E-COMMERCE GRID
+   ========================================================================== */
+.ct-listing-section {
+  padding: clamp(1.75rem, 3.6vw, 2.75rem) 0 clamp(3.5rem, 6vw, 5.25rem) 0;
+}
+
+.ct-header {
+  margin-bottom: clamp(1.5rem, 3vw, 2.25rem);
+  padding-bottom: 1.15rem;
+  border-bottom: 1px solid var(--ct-line);
+}
+
+.ct-title {
+  font-family: var(--ct-serif);
+  font-size: clamp(1.75rem, 5.2vw, 2.65rem);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  color: var(--ct-navy);
+  margin: 0 0 0.45rem 0;
+}
+
+.ct-subtitle {
+  font-family: var(--ct-body-font);
+  font-size: clamp(0.88rem, 1.35vw, 0.96rem);
+  line-height: 1.5;
+  color: var(--ct-body);
+  margin: 0;
+  max-width: 56ch;
+}
+
+/* Grid: 1 col on ultra-narrow (<360px), 2 cols on mobile/tablet, 4 cols on desktop */
+.ct-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.75rem;
+}
+
+.ct-card {
+  display: flex;
+  min-width: 0;
+}
+
+.ct-card-link {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  text-decoration: none;
+  color: inherit;
+  min-width: 0;
+}
+
+.ct-card-media {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: 2px;
+  background-color: var(--ct-surface);
+  border: 1px solid rgba(15, 39, 74, 0.06);
+}
+
+.ct-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.72s var(--ct-ease);
+}
+
+.ct-card-link:hover .ct-card-media img {
+  transform: scale(1.035);
+}
+
+.ct-card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  padding-top: 0.85rem;
+  gap: 0.3rem;
+}
+
+.ct-card-title {
+  font-family: var(--ct-serif);
+  font-size: 1.02rem;
+  font-weight: 600;
+  line-height: 1.28;
+  letter-spacing: -0.01em;
+  color: var(--ct-navy);
+  margin: 0;
+  transition: color 0.2s ease;
+}
+
+.ct-card-link:hover .ct-card-title {
+  color: var(--ct-wine);
+}
+
+.ct-card-desc {
+  font-family: var(--ct-body-font);
+  font-size: 0.79rem;
+  line-height: 1.48;
+  color: var(--ct-body);
+  margin: 0;
+}
+
+.ct-card-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: auto;
+  padding-top: 0.55rem;
+  font-family: var(--ct-sans);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ct-wine);
+  transition: gap 0.22s var(--ct-ease), color 0.2s ease;
+}
+
+.ct-card-link:hover .ct-card-cta {
+  gap: 0.6rem;
+}
+
+/* ==========================================================================
+   PRODUCT DETAIL VIEW — SIMPLE, PRODUCT-FOCUSED
+   ========================================================================== */
+.ct-detail-section {
+  padding: clamp(1.75rem, 3.8vw, 3.25rem) 0 clamp(3.5rem, 6vw, 5.5rem) 0;
+}
+
+.ct-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(1.75rem, 4vw, 4rem);
+  align-items: start;
+}
+
+.ct-detail-media {
+  width: 100%;
+}
+
+.ct-detail-img-btn {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  border: 1px solid rgba(15, 39, 74, 0.08);
+  border-radius: 2px;
+  overflow: hidden;
+  background-color: var(--ct-surface);
+  cursor: zoom-in;
+}
+
+.ct-detail-img-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.7s var(--ct-ease);
+}
+
+.ct-detail-img-btn:hover img {
+  transform: scale(1.025);
+}
+
+.ct-zoom-badge {
+  position: absolute;
+  right: 0.85rem;
+  bottom: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.42rem 0.72rem;
+  background-color: rgba(251, 249, 245, 0.92);
+  color: var(--ct-navy);
+  font-family: var(--ct-sans);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-radius: 2px;
+  border: 1px solid rgba(15, 39, 74, 0.12);
+}
+
+.ct-detail-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.ct-detail-category {
+  font-family: var(--ct-sans);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ct-wine);
+  margin: 0 0 0.6rem 0;
+}
+
+.ct-detail-title {
+  font-family: var(--ct-serif);
+  font-size: clamp(1.85rem, 5vw, 2.75rem);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  color: var(--ct-navy);
+  margin: 0 0 1rem 0;
+}
+
+.ct-detail-desc {
+  font-family: var(--ct-body-font);
+  font-size: 0.96rem;
+  line-height: 1.65;
+  color: var(--ct-body);
+  margin: 0 0 1.65rem 0;
+  max-width: 52ch;
+}
+
+.ct-detail-specs {
+  width: 100%;
+  margin: 0 0 1.85rem 0;
+  border-top: 1px solid var(--ct-line);
+}
+
+.ct-spec-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 34%) 1fr;
+  gap: 0.75rem 1.25rem;
+  padding: 0.78rem 0;
+  border-bottom: 1px solid var(--ct-line);
+  align-items: baseline;
+}
+
+.ct-spec-row dt {
+  font-family: var(--ct-sans);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ct-muted);
+}
+
+.ct-spec-row dd {
+  margin: 0;
+  font-family: var(--ct-body-font);
+  font-size: 0.89rem;
+  line-height: 1.45;
+  color: var(--ct-ink);
+}
+
+.ct-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem 1.25rem;
+  width: 100%;
+  margin-bottom: 1.1rem;
+}
+
+.ct-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  background-color: var(--ct-navy);
+  color: #FBF9F5;
+  font-family: var(--ct-sans);
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 0.92rem 1.65rem;
+  border: 1px solid var(--ct-navy);
+  border-radius: 2px;
+  cursor: pointer;
+  width: 100%;
+  transition: background-color 0.24s var(--ct-ease), border-color 0.24s var(--ct-ease), transform 0.24s var(--ct-ease);
+}
+
+.ct-btn-primary:hover {
+  background-color: var(--ct-wine);
+  border-color: var(--ct-wine);
+  transform: translateY(-1px);
+}
+
+.ct-btn-whatsapp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  background-color: transparent;
+  color: var(--ct-navy);
+  font-family: var(--ct-sans);
+  font-size: 0.83rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 0.92rem 1.5rem;
+  border: 1px solid rgba(15, 39, 74, 0.24);
+  border-radius: 2px;
+  text-decoration: none;
+  width: 100%;
+  transition: border-color 0.22s ease, color 0.22s ease, background-color 0.22s ease;
+}
+
+.ct-btn-whatsapp:hover {
+  border-color: var(--ct-wine);
+  color: var(--ct-wine);
+  background-color: rgba(118, 13, 32, 0.03);
+}
+
+.ct-detail-note {
+  font-family: var(--ct-body-font);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--ct-muted);
+  margin: 0;
+  max-width: 48ch;
+}
+
+/* ==========================================================================
+   RESPONSIVE BREAKPOINTS
+   ========================================================================== */
+
+/* Standard Mobile (2 columns cleanly readable) */
+@media (min-width: 360px) {
+  .ct-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem 0.95rem;
+  }
+
+  .ct-card-title {
+    font-size: 0.94rem;
+  }
+
+  .ct-card-desc {
+    font-size: 0.74rem;
+  }
+}
+
+/* Tablet */
+@media (min-width: 640px) {
+  .ct-topbar-inner {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .ct-grid {
+    gap: 2.15rem 1.5rem;
+  }
+
+  .ct-card-body {
+    padding-top: 0.95rem;
+    gap: 0.35rem;
+  }
+
+  .ct-card-title {
+    font-size: 1.08rem;
+  }
+
+  .ct-card-desc {
+    font-size: 0.82rem;
+  }
+
+  .ct-btn-primary,
+  .ct-btn-whatsapp {
+    width: auto;
+  }
+}
+
+/* Desktop — All 4 Products in One Clean Row + Split Detail View */
+@media (min-width: 1024px) {
+  .ct-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.75rem 1.5rem;
+  }
+
+  .ct-card-title {
+    font-size: 1.06rem;
+  }
+
+  .ct-card-desc {
+    font-size: 0.81rem;
+  }
+
+  .ct-detail-grid {
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+    align-items: center;
+  }
+
+  .ct-detail-info {
+    padding-left: clamp(0rem, 1.5vw, 1.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ct-page *,
+  .ct-page *::before,
+  .ct-page *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
