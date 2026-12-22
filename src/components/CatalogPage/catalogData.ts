@@ -154,14 +154,6 @@ export const CATALOG_CATEGORIES: CatalogCategory[] = [
         alt: 'Matte black corporate welcome kit with thermal flask, journal, and pen'
       },
       {
-        id: 'dry-fruit-festive-hampers',
-        title: 'Dry Fruit & Festive Hampers',
-        categoryLabel: 'Corporate Gifting',
-        description: 'Premium multi-compartment hampers, glass dry fruit jars, and custom festive celebration packaging.',
-        image: '/images/catalog-dry-fruit-festive-hamper.jpg',
-        alt: 'Festive corporate gift hamper with roasted dry fruits and gold foil accents'
-      },
-      {
         id: 'personalised-desk-accessories',
         title: 'Personalised Desk Accessories',
         categoryLabel: 'Corporate Gifting',
@@ -322,14 +314,6 @@ export const CATALOG_CATEGORIES: CatalogCategory[] = [
         description: 'Laser-crafted serving trays, intricate fretwork borders, and reinforced ergonomic handles.',
         image: '/images/mdf-trays-and-platters-new.jpg',
         alt: 'Four-piece engineered MDF serveware collection featuring a rectangular navy geometric serving tray with cutout handles, a scalloped round ivory tray with brass handles, a low-profile oval sage-and-ivory enameled MDF platter, and a round floral MDF platter'
-      },
-      {
-        id: 'mdf-event-decor',
-        title: 'MDF Event Décor',
-        categoryLabel: 'MDF Creations',
-        description: 'Custom celebration centerpieces, illuminated keepsake boxes, and bespoke celebration styling elements.',
-        image: '/images/catalog-premium-dry-fruit-box.jpg',
-        alt: 'Custom MDF celebration presentation box with clear acrylic lid and satin ribbon'
       }
     ]
   },

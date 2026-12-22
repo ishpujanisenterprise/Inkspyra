@@ -1419,7 +1419,9 @@
     font-size: 1.45rem;
   }
 
-  .showroom-gallery-grid.is-eight-up .showroom-plate:nth-child(n+3) .showroom-plate-media {
+  .showroom-gallery-grid.is-eight-up .showroom-plate:nth-child(n+3) .showroom-plate-media,
+  .showroom-gallery-grid.is-seven-up .showroom-plate:not(.showroom-plate-wide):nth-child(n+3) .showroom-plate-media,
+  .showroom-gallery-grid.is-five-up .showroom-plate:nth-child(n+3) .showroom-plate-media {
     aspect-ratio: 4 / 3;
   }
 
@@ -1513,6 +1515,19 @@
   /* Closing Band */
   .showroom-closing {
     padding: 5.25rem 0 5.5rem 0;
+  }
+}
+
+/* Keep odd-count collections (Corporate: 5, MDF: 7) balanced on 2-column tablets */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .showroom-gallery-grid.is-five-up .showroom-plate:first-child,
+  .showroom-gallery-grid.is-seven-up .showroom-plate:first-child {
+    grid-column: span 2;
+  }
+
+  .showroom-gallery-grid.is-five-up .showroom-plate:first-child .showroom-plate-media,
+  .showroom-gallery-grid.is-seven-up .showroom-plate:first-child .showroom-plate-media {
+    aspect-ratio: 16 / 9;
   }
 }
 

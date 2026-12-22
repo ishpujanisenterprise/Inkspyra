@@ -480,14 +480,23 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
 
             {/* Curated Gallery Monograph Plates */}
             <div
-              className={`showroom-gallery-grid ${activeCategory.products.length === 6 ? 'is-six-up' : 'is-eight-up'
-                }`}
+              className={`showroom-gallery-grid ${
+                activeCategory.products.length === 6
+                  ? 'is-six-up'
+                  : activeCategory.products.length === 5
+                    ? 'is-five-up'
+                    : activeCategory.products.length === 7
+                      ? 'is-seven-up'
+                      : 'is-eight-up'
+              }`}
             >
               {activeCategory.products.map((product, idx) => {
                 const isEditorialWide =
                   activeCategory.products.length === 6
                     ? idx === 0 || idx === 3 || idx === 4
-                    : idx === 0;
+                    : activeCategory.products.length === 7
+                      ? idx === 0 || idx === 6
+                      : idx === 0;
                 const productUrl = getProductUrl(activeCategory.id, product.id);
                 return (
                   <a
