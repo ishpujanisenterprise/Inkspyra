@@ -531,8 +531,8 @@ export const CATALOG_CATEGORIES: CatalogCategory[] = [
         title: 'Bespoke Packaging Solutions',
         categoryLabel: 'Custom Solutions',
         description: 'Made-to-order luxury rigid packaging, magnetic latches, custom die-cut foam nests, and gold foil.',
-        image: '/images/hero-luxury-packaging.png',
-        alt: 'Bespoke luxury packaging solution with intricate laser-cut wooden gift box'
+        image: '/images/custom-bespoke-packaging-solution.jpg',
+        alt: 'Open warm ivory-champagne linen rigid presentation box with single magnetic closure flap, subtle satin gold foil pinstripe border, flush brass magnetic contact points, champagne grosgrain pull tab, and precision die-cut deep navy velvet-flocked EVA foam insert compartments on travertine'
       },
       {
         id: 'personalised-corporate-gifts-custom',
@@ -555,8 +555,8 @@ export const CATALOG_CATEGORIES: CatalogCategory[] = [
         title: 'Made-to-Order Display Solutions',
         categoryLabel: 'Custom Solutions',
         description: 'Full retail store display fixtures, custom exhibition setups, illuminated plinths, and vitrines.',
-        image: '/images/serve-team-consultation.jpg',
-        alt: 'Design consultation for made-to-order architectural display solutions'
+        image: '/images/custom-made-to-order-display-solution.jpg',
+        alt: 'Bespoke retail display and exhibition installation featuring an illuminated frosted cast-acrylic plinth with brushed brass trim and glass vitrine, a fluted ivory and travertine display counter with clear acrylic riser, and a modular backdrop with lit alcove, slatted white oak fins, and tonal curved-line matte navy panel'
       }
     ]
   }
