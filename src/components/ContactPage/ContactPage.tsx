@@ -1,16 +1,13 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   Phone,
   Mail,
   MapPin,
+  ArrowDown,
   ArrowRight,
   ArrowUpRight,
-  ChevronDown,
-  CheckCircle2,
-  AlertCircle,
-  Loader2,
-  Info,
 } from 'lucide-react';
+import { B2BInquiryForm } from '../B2BInquiryForm';
 import { Footer } from '../Footer';
 import './ContactPage.css';
 
@@ -20,28 +17,13 @@ interface ContactPageProps {
   onOpenTerms: () => void;
 }
 
-interface ContactFormValues {
-  fullName: string;
-  company: string;
-  email: string;
-  phone: string;
-  interestedIn: string;
-  message: string;
-}
-
-interface ContactFormErrors {
-  fullName?: string;
-  email?: string;
-  phone?: string;
-  interestedIn?: string;
-  message?: string;
-}
-
 const BUSINESS_PHONE_DISPLAY = '9058885998';
 const BUSINESS_PHONE_E164 = '+919058885998';
 const BUSINESS_EMAIL = 'dev@inkspyra.in';
 const BUSINESS_ADDRESS =
   'First Floor, T-35/2, Gud Mandi, Gole Market, Rudrapur, Uttarakhand, 263153';
+
+// Verified Inkspyra Studio location configuration — preserved verbatim
 const INKSPYRA_STUDIO_LOCATION = {
   name: 'Inkspyra Studio',
   placeId: 'ChIJq5o304h_oDkRceiII3KZBmw',
@@ -71,31 +53,7 @@ const WHATSAPP_PREFILL =
   'Hello Inkspyra Industries, I would like to enquire about your products and customised solutions.';
 const WHATSAPP_URL = `https://wa.me/919058885998?text=${encodeURIComponent(WHATSAPP_PREFILL)}`;
 
-const INTEREST_OPTIONS = [
-  'Wedding Collections',
-  'Corporate Gifting',
-  'Premium Packaging',
-  'Custom Product Packaging',
-  'Premium Dry Fruit Boxes',
-  'Acrylic Creations',
-  'MDF Creations',
-  'Display Signage',
-  'Custom Solutions',
-  'Other',
-];
-
-const INITIAL_VALUES: ContactFormValues = {
-  fullName: '',
-  company: '',
-  email: '',
-  phone: '',
-  interestedIn: '',
-  message: '',
-};
-
-const FORM_ENDPOINT = (import.meta.env.VITE_CONTACT_FORM_ENDPOINT || '').trim();
-
-const WhatsAppIcon: React.FC<{ size?: number }> = ({ size = 18 }) => (
+const WhatsAppIcon: React.FC<{ size?: number }> = ({ size = 20 }) => (
   <svg
     width={size}
     height={size}
@@ -113,18 +71,11 @@ export const ContactPage: React.FC<ContactPageProps> = ({
   onOpenPrivacy,
   onOpenTerms,
 }) => {
-  const [values, setValues] = useState<ContactFormValues>(INITIAL_VALUES);
-  const [errors, setErrors] = useState<ContactFormErrors>({});
-  const [touched, setTouched] = useState<Record<string, boolean>>({});
-  const [submitState, setSubmitState] = useState<
-    'idle' | 'submitting' | 'success' | 'error' | 'handoff'
-  >('idle');
-  const [submitErrorMsg, setSubmitErrorMsg] = useState('');
-  const nameInputRef = useRef<HTMLInputElement>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
 
-  // Page-level SEO title and meta description
+  // Page-level SEO title & meta description
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     const prevTitle = document.title;
     document.title = 'Contact Us — Inkspyra Industries | Bespoke Packaging & Custom Gifting';
 
@@ -133,7 +84,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
     if (metaDesc) {
       metaDesc.setAttribute(
         'content',
-        'Contact Inkspyra Industries in Rudrapur, Uttarakhand for bespoke luxury packaging, corporate gifting, custom acrylic & MDF creations, and B2B enquiries.'
+        'Contact Inkspyra Industries in Rudrapur, Uttarakhand for bespoke luxury packaging, wedding hampers, corporate gifting, custom acrylic & MDF creations, and B2B enquiries.'
       );
     }
 
@@ -145,652 +96,373 @@ export const ContactPage: React.FC<ContactPageProps> = ({
     };
   }, []);
 
-  const validateField = (name: keyof ContactFormValues, val: string): string | undefined => {
-    switch (name) {
-      case 'fullName':
-        if (!val.trim()) return 'Please enter your full name.';
-        if (val.trim().length < 2) return 'Full name must be at least 2 characters.';
-        return undefined;
-      case 'email':
-        if (!val.trim()) return 'Please enter your email address.';
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val.trim())) {
-          return 'Please enter a valid email address.';
-        }
-        return undefined;
-      case 'phone': {
-        const digits = val.replace(/\D/g, '');
-        if (!val.trim()) return 'Please enter your phone or WhatsApp number.';
-        if (digits.length < 7 || digits.length > 15) {
-          return 'Please enter a valid phone number (7–15 digits).';
-        }
-        return undefined;
-      }
-      case 'interestedIn':
-        if (!val.trim()) return 'Please select what you are interested in.';
-        return undefined;
-      case 'message':
-        if (!val.trim()) return 'Please share your project details or message.';
-        if (val.trim().length < 10) {
-          return 'Please provide at least 10 characters so we can assist you properly.';
-        }
-        return undefined;
-      default:
-        return undefined;
-    }
-  };
+  // Gentle editorial scroll reveals (progressive enhancement — never hides above-fold content)
+  useEffect(() => {
+    const root = pageRef.current;
+    if (!root) return;
 
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
-  ) => {
-    const { name, value } = e.target;
-    const key = name as keyof ContactFormValues;
-    setValues((prev) => ({ ...prev, [key]: value }));
+    const targets = root.querySelectorAll<HTMLElement>('[data-cp-reveal]');
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    if (submitState === 'error' || submitState === 'handoff') {
-      setSubmitState('idle');
-    }
-
-    if (touched[key]) {
-      setErrors((prev) => ({ ...prev, [key]: validateField(key, value) }));
-    }
-  };
-
-  const handleBlur = (
-    e: React.FocusEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
-  ) => {
-    const { name, value } = e.target;
-    const key = name as keyof ContactFormValues;
-    setTouched((prev) => ({ ...prev, [key]: true }));
-    setErrors((prev) => ({ ...prev, [key]: validateField(key, value) }));
-  };
-
-  const buildFormattedMessage = () => {
-    const lines = [
-      'Hello Inkspyra Industries,',
-      '',
-      `Name: ${values.fullName.trim()}`,
-      values.company.trim() ? `Company: ${values.company.trim()}` : null,
-      `Email: ${values.email.trim()}`,
-      `Phone / WhatsApp: ${values.phone.trim()}`,
-      `Interested In: ${values.interestedIn}`,
-      '',
-      'Project Details:',
-      values.message.trim(),
-    ].filter((line) => line !== null);
-    return lines.join('\n');
-  };
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
-    const requiredKeys: (keyof ContactFormErrors)[] = [
-      'fullName',
-      'email',
-      'phone',
-      'interestedIn',
-      'message',
-    ];
-    const nextErrors: ContactFormErrors = {};
-    requiredKeys.forEach((key) => {
-      const msg = validateField(key, values[key]);
-      if (msg) nextErrors[key] = msg;
-    });
-
-    setTouched({
-      fullName: true,
-      email: true,
-      phone: true,
-      interestedIn: true,
-      message: true,
-    });
-    setErrors(nextErrors);
-
-    if (Object.keys(nextErrors).length > 0) {
-      const firstInvalidKey = requiredKeys.find((k) => Boolean(nextErrors[k]));
-      if (firstInvalidKey) {
-        const el = document.getElementById(`contact-${firstInvalidKey}`);
-        el?.focus();
-      }
+    if (prefersReduced || typeof IntersectionObserver === 'undefined') {
+      targets.forEach((el) => el.classList.add('is-revealed'));
       return;
     }
 
-    // No backend endpoint configured — never show a fake submission success.
-    // Present honest handoff with pre-filled WhatsApp and Email actions.
-    if (!FORM_ENDPOINT) {
-      setSubmitState('handoff');
-      return;
-    }
-
-    setSubmitState('submitting');
-    setSubmitErrorMsg('');
-
-    try {
-      const response = await fetch(FORM_ENDPOINT, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify({
-          fullName: values.fullName.trim(),
-          company: values.company.trim(),
-          email: values.email.trim(),
-          phone: values.phone.trim(),
-          interestedIn: values.interestedIn,
-          message: values.message.trim(),
-          source: 'inkspyra-contact-page',
-        }),
+    const revealVisibleOrPassed = () => {
+      targets.forEach((el) => {
+        if (el.getBoundingClientRect().top < window.innerHeight * 0.96) {
+          el.classList.add('is-revealed');
+        }
       });
+    };
 
-      if (!response.ok) {
-        throw new Error(`Submission failed (HTTP ${response.status}).`);
-      }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-revealed');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.05, rootMargin: '0px 0px -12px 0px' }
+    );
 
-      setSubmitState('success');
-      setValues(INITIAL_VALUES);
-      setTouched({});
-      setErrors({});
-    } catch {
-      setSubmitState('error');
-      setSubmitErrorMsg(
-        'We could not submit your enquiry right now. Please try again or reach us directly on WhatsApp or email.'
-      );
-    }
-  };
+    targets.forEach((el) => observer.observe(el));
+    revealVisibleOrPassed();
+    window.addEventListener('scroll', revealVisibleOrPassed, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', revealVisibleOrPassed);
+    };
+  }, []);
 
-  const scrollToForm = () => {
+  const scrollToInquiryForm = () => {
     const el = document.getElementById('enquiry-form');
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      window.setTimeout(() => nameInputRef.current?.focus({ preventScroll: true }), 450);
+      window.setTimeout(() => {
+        const firstInput = document.getElementById('inquiry-fullName');
+        firstInput?.focus({ preventScroll: true });
+      }, 480);
     }
   };
 
-  const prefilledEmailUrl = `mailto:${BUSINESS_EMAIL}?subject=${encodeURIComponent(
-    `Enquiry: ${values.interestedIn || 'Inkspyra Industries'} — ${values.fullName.trim()}`
-  )}&body=${encodeURIComponent(buildFormattedMessage())}`;
-
-  const prefilledWhatsAppUrl = `https://wa.me/919058885998?text=${encodeURIComponent(
-    buildFormattedMessage()
-  )}`;
-
   return (
-    <div className="contact-page" id="contact-top">
+    <div className="contact-page" id="contact-top" ref={pageRef}>
       {/* =====================================================================
-          A. HERO SECTION
+          01. EDITORIAL CONTACT HERO — Asymmetric Magazine Spread + Diptych
           ===================================================================== */}
-      <section className="cp-hero" aria-label="Contact Inkspyra Industries">
+      <section className="cp-hero" aria-labelledby="cp-hero-heading">
         <div className="cp-container">
-          <div className="cp-hero-grid">
-            <div className="cp-hero-copy">
-              <p className="cp-eyebrow">
-                <span className="cp-eyebrow-rule" aria-hidden="true" />
-                <span>Inkspyra Industries &middot; Enquiries</span>
-              </p>
-              <h1 className="cp-hero-title">
-                Let&rsquo;s Create Something <em>Exceptional.</em>
-              </h1>
-              <p className="cp-hero-lead">
-                Have a project in mind? Looking for bespoke packaging, premium gifting solutions,
-                or customised creative products? We&rsquo;d love to hear from you.
-              </p>
-            </div>
-
-            <dl className="cp-hero-meta" aria-label="Quick Studio Details">
-              <div>
-                <dt>Studio &amp; Dispatch</dt>
-                <dd>Rudrapur, Uttarakhand &middot; Pan-India</dd>
-              </div>
-              <div>
-                <dt>Direct Desk</dt>
-                <dd>+91 {BUSINESS_PHONE_DISPLAY}</dd>
-              </div>
-              <div>
-                <dt>Capabilities</dt>
-                <dd>Packaging &middot; Gifting &middot; Acrylic &amp; MDF</dd>
-              </div>
-            </dl>
+          <div className="cp-hero-folio">
+            <span className="cp-folio-brand">
+              <span className="cp-eyebrow-rule" aria-hidden="true" />
+              <span>Inkspyra Industries &middot; Enquiries</span>
+            </span>
+            <span className="cp-folio-loc">Rudrapur, Uttarakhand &middot; Pan-India</span>
           </div>
-        </div>
-      </section>
 
-      {/* =====================================================================
-          B. MAIN CONTACT INFORMATION & ENQUIRY FORM (+ C. WHATSAPP)
-          ===================================================================== */}
-      <section className="cp-main-section" aria-label="Contact Details and Enquiry Form">
-        <div className="cp-container">
-          <div className="cp-main-grid">
-            {/* LEFT SIDE — Contact Details */}
-            <div className="cp-info-col">
-              <div>
-                <p className="cp-brand-label">Inkspyra Industries</p>
-              </div>
+          <div className="cp-hero-spread">
+            <div className="cp-hero-copy">
+              <h1 className="cp-hero-title" id="cp-hero-heading">
+                Every Great Creation
+                <br />
+                <em>Starts With a Conversation.</em>
+              </h1>
 
-              <div>
-                <h2 className="cp-section-title">Direct Contact</h2>
-                <p className="cp-info-intro">
-                  Reach our team directly for custom commissions, bulk manufacturing quotes,
-                  material consultations, or wedding and corporate gifting briefs.
-                </p>
-              </div>
+              <p className="cp-hero-lead">
+                Whether you are commissioning bespoke wedding hampers, signature rigid
+                packaging, corporate gifts, or custom acrylic and MDF pieces &mdash; our
+                studio desk is ready to shape your brief into finished craft.
+              </p>
 
-              <ul className="cp-contact-list">
-                <li className="cp-contact-item">
-                  <span className="cp-contact-icon" aria-hidden="true">
-                    <Phone size={18} strokeWidth={1.75} />
-                  </span>
-                  <div className="cp-contact-content">
-                    <span className="cp-contact-label">Phone</span>
-                    <a href={`tel:${BUSINESS_PHONE_E164}`} className="cp-contact-link">
-                      {BUSINESS_PHONE_DISPLAY}
-                    </a>
-                  </div>
-                </li>
+              <div className="cp-hero-actions">
+                <button
+                  type="button"
+                  onClick={scrollToInquiryForm}
+                  className="cp-btn-primary"
+                >
+                  <span>Start Your Inquiry</span>
+                  <ArrowDown size={15} strokeWidth={1.85} aria-hidden="true" />
+                </button>
 
-                <li className="cp-contact-item">
-                  <span className="cp-contact-icon" aria-hidden="true">
-                    <Mail size={18} strokeWidth={1.75} />
-                  </span>
-                  <div className="cp-contact-content">
-                    <span className="cp-contact-label">Email</span>
-                    <a href={`mailto:${BUSINESS_EMAIL}`} className="cp-contact-link">
-                      {BUSINESS_EMAIL}
-                    </a>
-                  </div>
-                </li>
-
-                <li className="cp-contact-item">
-                  <span className="cp-contact-icon" aria-hidden="true">
-                    <MapPin size={18} strokeWidth={1.75} />
-                  </span>
-                  <div className="cp-contact-content">
-                    <span className="cp-contact-label">Address</span>
-                    <a
-                      href={MAPS_OPEN_URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="cp-contact-link cp-contact-link-address"
-                    >
-                      {BUSINESS_ADDRESS}
-                    </a>
-                  </div>
-                </li>
-              </ul>
-
-              {/* C. Prominent WhatsApp Contact Card */}
-              <div className="cp-whatsapp-card">
-                <div className="cp-whatsapp-card-head">
-                  <span style={{ color: '#1C7C46', display: 'inline-flex' }}>
-                    <WhatsAppIcon size={22} />
-                  </span>
-                  <h3 className="cp-whatsapp-card-title">Prefer a Quick Conversation?</h3>
-                </div>
-                <p className="cp-whatsapp-card-text">
-                  Message our team directly on WhatsApp for quick enquiries, reference sharing,
-                  or custom order discussions.
-                </p>
                 <a
                   href={WHATSAPP_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="cp-btn-whatsapp"
+                  className="cp-link-quiet"
                 >
-                  <WhatsAppIcon size={18} />
-                  <span>Chat With Us on WhatsApp</span>
+                  <WhatsAppIcon size={16} />
+                  <span>Quick Chat on WhatsApp</span>
+                  <ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" />
                 </a>
               </div>
+
+              <dl className="cp-hero-ledger" aria-label="Studio Overview">
+                <div>
+                  <dt>Collections</dt>
+                  <dd>Packaging &middot; Hampers &middot; Acrylic</dd>
+                </div>
+                <div>
+                  <dt>Production</dt>
+                  <dd>Made to Order &middot; Custom &amp; Bulk</dd>
+                </div>
+                <div>
+                  <dt>Direct Desk</dt>
+                  <dd>+91 {BUSINESS_PHONE_DISPLAY}</dd>
+                </div>
+              </dl>
             </div>
 
-            {/* RIGHT SIDE — Enquiry Form */}
-            <div className="cp-form-panel" id="enquiry-form">
-              <div className="cp-form-header">
-                <h2 className="cp-form-title">Start an Enquiry</h2>
-                <p className="cp-form-subtitle">
-                  Share a few details about your requirement and our team will respond with
-                  tailored options and next steps.
-                </p>
-              </div>
+            <div className="cp-hero-visuals" aria-hidden="false">
+              <figure className="cp-hero-plate cp-hero-plate-main">
+                <img
+                  src="/images/catalog-hero-atelier-ensemble.jpg"
+                  alt="Open deep-navy linen magnetic rigid box with champagne-gold pinstripe beside an ivory ribboned box and clear cast-acrylic display plaque on travertine"
+                  width={1248}
+                  height={832}
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
+                />
+              </figure>
 
-              {submitState === 'success' ? (
-                <div className="cp-status-banner cp-status-success" role="status">
-                  <div className="cp-status-head">
-                    <CheckCircle2 size={20} />
-                    <span>Enquiry Submitted Successfully</span>
-                  </div>
-                  <p className="cp-status-body">
-                    Thank you for contacting Inkspyra Industries. Your enquiry has been received
-                    and our team will get back to you shortly.
-                  </p>
-                  <button
-                    type="button"
-                    className="cp-reset-btn"
-                    onClick={() => setSubmitState('idle')}
-                  >
-                    Send another enquiry
-                  </button>
-                </div>
-              ) : (
-                <form className="cp-form" onSubmit={handleSubmit} noValidate>
-                  <div className="cp-form-row">
-                    <div className="cp-field">
-                      <label htmlFor="contact-fullName" className="cp-label">
-                        Full Name <span className="cp-required" aria-hidden="true">*</span>
-                      </label>
-                      <input
-                        ref={nameInputRef}
-                        id="contact-fullName"
-                        name="fullName"
-                        type="text"
-                        autoComplete="name"
-                        placeholder="Your full name"
-                        value={values.fullName}
-                        onChange={handleChange}
-                        onBlur={handleBlur}
-                        aria-invalid={Boolean(errors.fullName)}
-                        aria-describedby={errors.fullName ? 'error-fullName' : undefined}
-                        className={`cp-input ${errors.fullName ? 'cp-input-error' : ''}`}
-                      />
-                      {errors.fullName && (
-                        <span id="error-fullName" className="cp-field-error" role="alert">
-                          <AlertCircle size={13} aria-hidden="true" />
-                          {errors.fullName}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="cp-field">
-                      <label htmlFor="contact-company" className="cp-label">
-                        Company / Organisation
-                        <span className="cp-optional">(Optional)</span>
-                      </label>
-                      <input
-                        id="contact-company"
-                        name="company"
-                        type="text"
-                        autoComplete="organization"
-                        placeholder="Your company or brand"
-                        value={values.company}
-                        onChange={handleChange}
-                        onBlur={handleBlur}
-                        className="cp-input"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="cp-form-row">
-                    <div className="cp-field">
-                      <label htmlFor="contact-email" className="cp-label">
-                        Email Address <span className="cp-required" aria-hidden="true">*</span>
-                      </label>
-                      <input
-                        id="contact-email"
-                        name="email"
-                        type="email"
-                        autoComplete="email"
-                        placeholder="you@company.com"
-                        value={values.email}
-                        onChange={handleChange}
-                        onBlur={handleBlur}
-                        aria-invalid={Boolean(errors.email)}
-                        aria-describedby={errors.email ? 'error-email' : undefined}
-                        className={`cp-input ${errors.email ? 'cp-input-error' : ''}`}
-                      />
-                      {errors.email && (
-                        <span id="error-email" className="cp-field-error" role="alert">
-                          <AlertCircle size={13} aria-hidden="true" />
-                          {errors.email}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="cp-field">
-                      <label htmlFor="contact-phone" className="cp-label">
-                        Phone / WhatsApp Number{' '}
-                        <span className="cp-required" aria-hidden="true">*</span>
-                      </label>
-                      <input
-                        id="contact-phone"
-                        name="phone"
-                        type="tel"
-                        inputMode="tel"
-                        autoComplete="tel"
-                        placeholder="+91 98765 43210"
-                        value={values.phone}
-                        onChange={handleChange}
-                        onBlur={handleBlur}
-                        aria-invalid={Boolean(errors.phone)}
-                        aria-describedby={errors.phone ? 'error-phone' : undefined}
-                        className={`cp-input ${errors.phone ? 'cp-input-error' : ''}`}
-                      />
-                      {errors.phone && (
-                        <span id="error-phone" className="cp-field-error" role="alert">
-                          <AlertCircle size={13} aria-hidden="true" />
-                          {errors.phone}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="cp-field">
-                    <label htmlFor="contact-interestedIn" className="cp-label">
-                      Interested In <span className="cp-required" aria-hidden="true">*</span>
-                    </label>
-                    <div className="cp-select-wrap">
-                      <select
-                        id="contact-interestedIn"
-                        name="interestedIn"
-                        value={values.interestedIn}
-                        onChange={handleChange}
-                        onBlur={handleBlur}
-                        aria-invalid={Boolean(errors.interestedIn)}
-                        aria-describedby={errors.interestedIn ? 'error-interestedIn' : undefined}
-                        className={`cp-select ${errors.interestedIn ? 'cp-select-error' : ''}`}
-                      >
-                        <option value="">Select a product or service</option>
-                        {INTEREST_OPTIONS.map((option) => (
-                          <option key={option} value={option}>
-                            {option}
-                          </option>
-                        ))}
-                      </select>
-                      <ChevronDown size={17} className="cp-select-chevron" aria-hidden="true" />
-                    </div>
-                    {errors.interestedIn && (
-                      <span id="error-interestedIn" className="cp-field-error" role="alert">
-                        <AlertCircle size={13} aria-hidden="true" />
-                        {errors.interestedIn}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="cp-field">
-                    <label htmlFor="contact-message" className="cp-label">
-                      Project Details / Message{' '}
-                      <span className="cp-required" aria-hidden="true">*</span>
-                    </label>
-                    <textarea
-                      id="contact-message"
-                      name="message"
-                      rows={5}
-                      placeholder="Tell us about your project, preferred materials, estimated quantity, or timeline..."
-                      value={values.message}
-                      onChange={handleChange}
-                      onBlur={handleBlur}
-                      aria-invalid={Boolean(errors.message)}
-                      aria-describedby={errors.message ? 'error-message' : undefined}
-                      className={`cp-textarea ${errors.message ? 'cp-textarea-error' : ''}`}
-                    />
-                    {errors.message && (
-                      <span id="error-message" className="cp-field-error" role="alert">
-                        <AlertCircle size={13} aria-hidden="true" />
-                        {errors.message}
-                      </span>
-                    )}
-                  </div>
-
-                  {submitState === 'error' && (
-                    <div className="cp-status-banner cp-status-error" role="alert">
-                      <div className="cp-status-head">
-                        <AlertCircle size={18} />
-                        <span>Submission Could Not Be Completed</span>
-                      </div>
-                      <p className="cp-status-body">{submitErrorMsg}</p>
-                      <div className="cp-status-actions">
-                        <a
-                          href={prefilledWhatsAppUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="cp-handoff-btn cp-handoff-whatsapp"
-                        >
-                          <WhatsAppIcon size={16} />
-                          <span>Send via WhatsApp</span>
-                        </a>
-                        <a href={prefilledEmailUrl} className="cp-handoff-btn cp-handoff-email">
-                          <Mail size={16} />
-                          <span>Send via Email</span>
-                        </a>
-                      </div>
-                    </div>
-                  )}
-
-                  {submitState === 'handoff' && (
-                    <div className="cp-status-banner cp-status-handoff" role="status">
-                      <div className="cp-status-head">
-                        <Info size={18} />
-                        <span>Your Enquiry Is Ready to Send</span>
-                      </div>
-                      <p className="cp-status-body">
-                        Direct automated form delivery is not yet connected on this server. To
-                        ensure your enquiry reaches us immediately without delay, please send your
-                        completed details via WhatsApp or your email app below.
-                      </p>
-                      <div className="cp-status-actions">
-                        <a
-                          href={prefilledWhatsAppUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="cp-handoff-btn cp-handoff-whatsapp"
-                        >
-                          <WhatsAppIcon size={16} />
-                          <span>Send via WhatsApp</span>
-                        </a>
-                        <a href={prefilledEmailUrl} className="cp-handoff-btn cp-handoff-email">
-                          <Mail size={16} />
-                          <span>Send via Email App</span>
-                        </a>
-                      </div>
-                    </div>
-                  )}
-
-                  <button
-                    type="submit"
-                    className="cp-btn-submit"
-                    disabled={submitState === 'submitting'}
-                  >
-                    {submitState === 'submitting' ? (
-                      <>
-                        <Loader2 size={17} className="cp-spinner" aria-hidden="true" />
-                        <span>Sending Enquiry...</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>Send Enquiry</span>
-                        <ArrowRight size={16} aria-hidden="true" />
-                      </>
-                    )}
-                  </button>
-
-                  <p className="cp-form-footnote">
-                    Fields marked with <span className="cp-required">*</span> are required. Your
-                    details are used solely to respond to your enquiry.
-                  </p>
-                </form>
-              )}
+              <figure className="cp-hero-plate cp-hero-plate-inset">
+                <img
+                  src="/images/about-inkspyra-brand-studio.jpg"
+                  alt="Craftsman fitting a laser-cut geometric wood filigree lid onto a matte navy rigid box beside ribbon spools, brass clasps, and material swatches"
+                  width={1024}
+                  height={1024}
+                  loading="eager"
+                  decoding="async"
+                />
+                <figcaption className="cp-hero-plate-cap">
+                  In-House Atelier &middot; Bespoke Craft
+                </figcaption>
+              </figure>
             </div>
           </div>
         </div>
       </section>
 
       {/* =====================================================================
-          D. LOCATION SECTION — FIND US
+          02. DIRECT CONTACT STRIP — Hairline Editorial Channels
           ===================================================================== */}
-      <section className="cp-location-section" aria-label="Inkspyra Industries Location">
+      <section className="cp-channels-section" aria-label="Direct Contact Channels">
         <div className="cp-container">
-          <div className="cp-location-grid">
+          <div className="cp-channels-grid" data-cp-reveal>
+            <a
+              href={`tel:${BUSINESS_PHONE_E164}`}
+              className="cp-channel"
+              aria-label={`Call Inkspyra Industries on +91 ${BUSINESS_PHONE_DISPLAY}`}
+            >
+              <div className="cp-channel-top">
+                <span className="cp-channel-num">01</span>
+                <span className="cp-channel-icon" aria-hidden="true">
+                  <Phone size={18} strokeWidth={1.65} />
+                </span>
+              </div>
+              <span className="cp-channel-label">Call Us</span>
+              <span className="cp-channel-value">+91 {BUSINESS_PHONE_DISPLAY}</span>
+              <span className="cp-channel-meta">
+                <span>Speak directly with our studio desk</span>
+                <ArrowUpRight size={15} strokeWidth={1.75} aria-hidden="true" />
+              </span>
+            </a>
+
+            <a
+              href={`mailto:${BUSINESS_EMAIL}`}
+              className="cp-channel"
+              aria-label={`Email Inkspyra Industries at ${BUSINESS_EMAIL}`}
+            >
+              <div className="cp-channel-top">
+                <span className="cp-channel-num">02</span>
+                <span className="cp-channel-icon" aria-hidden="true">
+                  <Mail size={18} strokeWidth={1.65} />
+                </span>
+              </div>
+              <span className="cp-channel-label">Email Us</span>
+              <span className="cp-channel-value">{BUSINESS_EMAIL}</span>
+              <span className="cp-channel-meta">
+                <span>Send specifications, briefs &amp; artwork</span>
+                <ArrowUpRight size={15} strokeWidth={1.75} aria-hidden="true" />
+              </span>
+            </a>
+
+            <a
+              href={WHATSAPP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="cp-channel cp-channel-whatsapp"
+              aria-label={`Chat with Inkspyra Industries on WhatsApp at +91 ${BUSINESS_PHONE_DISPLAY}`}
+            >
+              <div className="cp-channel-top">
+                <span className="cp-channel-num">03</span>
+                <span className="cp-channel-icon is-wa" aria-hidden="true">
+                  <WhatsAppIcon size={18} />
+                </span>
+              </div>
+              <span className="cp-channel-label">WhatsApp</span>
+              <span className="cp-channel-value">+91 {BUSINESS_PHONE_DISPLAY}</span>
+              <span className="cp-channel-meta">
+                <span>Fast replies &amp; reference photo sharing</span>
+                <ArrowUpRight size={15} strokeWidth={1.75} aria-hidden="true" />
+              </span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          03. B2B INQUIRY FORM — Exact Shared Component & Backend Workflow
+          ===================================================================== */}
+      <B2BInquiryForm
+        variant="contact"
+        sectionId="enquiry-form"
+        source="contact-page-b2b-form"
+        eyebrowText="Project Inquiry"
+        headingText="Let's Create Something Exceptional"
+        supportingText="Share your product category, estimated quantity, customization details, and target timeline. Our team reviews every brief carefully and prepares a tailored quotation."
+        asideImageSrc="/images/about-modern-vision-studio.jpg"
+        asideImageAlt="Inkspyra design studio table displaying packaging dieline prototypes, wood and acrylic swatches, brass hardware, and caliper tools"
+        asideCaption="Confidential B2B & Custom Quotations"
+      />
+
+      {/* =====================================================================
+          04. FIND US / OUR LOCATION — Preserved Verified Inkspyra Studio Map
+          ===================================================================== */}
+      <section className="cp-location-section" aria-labelledby="cp-location-heading">
+        <div className="cp-container">
+          <div className="cp-location-grid" data-cp-reveal>
             <div className="cp-location-info">
               <p className="cp-eyebrow">
                 <span className="cp-eyebrow-rule" aria-hidden="true" />
                 <span>Our Location</span>
               </p>
-              <h2 className="cp-section-title">Find Us</h2>
-              <address className="cp-location-address">
-                <strong>Inkspyra Industries</strong>
-                First Floor, T-35/2, Gud Mandi,
-                <br />
-                Gole Market, Rudrapur,
-                <br />
-                Uttarakhand, 263153
-              </address>
-              <a
-                href={MAPS_DIRECTIONS_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="cp-directions-link"
-              >
-                <span>Get Directions</span>
-                <ArrowUpRight size={16} aria-hidden="true" />
-              </a>
+
+              <h2 className="cp-location-title" id="cp-location-heading">
+                Find <em>Us</em>
+              </h2>
+
+              <div className="cp-location-card">
+                <span className="cp-location-pin-badge" aria-hidden="true">
+                  <MapPin size={16} strokeWidth={1.75} />
+                  <span>{INKSPYRA_STUDIO_LOCATION.name}</span>
+                </span>
+
+                <address className="cp-location-address">
+                  <strong>Inkspyra Industries</strong>
+                  {BUSINESS_ADDRESS}
+                </address>
+              </div>
+
+              <div className="cp-location-actions">
+                <a
+                  href={MAPS_DIRECTIONS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="cp-btn-directions"
+                >
+                  <span>Get Directions</span>
+                  <ArrowUpRight size={16} strokeWidth={1.8} aria-hidden="true" />
+                </a>
+
+                <a
+                  href={MAPS_OPEN_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="cp-link-maps"
+                >
+                  <span>Open in Maps</span>
+                  <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
+                </a>
+              </div>
             </div>
 
-            <div className="cp-map-frame">
-              <iframe
-                title="Inkspyra Studio location map — Rudrapur, Uttarakhand"
-                src={MAPS_EMBED_URL}
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                allowFullScreen
-                className="cp-map-iframe"
-              />
+            <div className="cp-map-stage">
+              <div className="cp-map-frame">
+                <iframe
+                  title="Inkspyra Studio location map — Rudrapur, Uttarakhand"
+                  src={MAPS_EMBED_URL}
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  allowFullScreen
+                  className="cp-map-iframe"
+                />
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       {/* =====================================================================
-          E. FINAL CALL-TO-ACTION SECTION
+          05. CHAT WITH US ON WHATSAPP — Editorial Midnight Navy Finale
           ===================================================================== */}
-      <section className="cp-cta-section" aria-label="Start a Project With Inkspyra Industries">
+      <section className="cp-whatsapp-band" aria-labelledby="cp-whatsapp-heading">
         <div className="cp-container">
-          <div className="cp-cta-inner">
-            <p className="cp-eyebrow cp-eyebrow-light">
-              <span className="cp-eyebrow-rule" aria-hidden="true" />
-              <span>Bespoke Manufacturing</span>
-            </p>
-            <h2 className="cp-cta-title">Your Next Great Idea Starts Here.</h2>
-            <p className="cp-cta-text">
-              From bespoke packaging to thoughtfully crafted gifting solutions, let&rsquo;s bring
-              your vision to life.
-            </p>
-            <div className="cp-cta-actions">
-              <button type="button" onClick={scrollToForm} className="cp-cta-btn-light">
-                <span>Send an Enquiry</span>
-                <ArrowRight size={16} aria-hidden="true" />
-              </button>
-              <a
-                href={WHATSAPP_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="cp-cta-btn-outline"
-              >
-                <WhatsAppIcon size={17} />
-                <span>WhatsApp Us</span>
-              </a>
+          <div className="cp-whatsapp-grid" data-cp-reveal>
+            <figure className="cp-wa-media">
+              <img
+                src="/images/catalog-hero-wedding-mdf-craft.jpg"
+                alt="Open warm-ivory laser-cut jaali wedding keepsake box with deep burgundy velvet interior and deckle-edge cards tied in champagne silk ribbon"
+                width={1152}
+                height={864}
+                loading="lazy"
+                decoding="async"
+              />
+            </figure>
+
+            <div className="cp-wa-copy">
+              <p className="cp-eyebrow cp-eyebrow-light">
+                <span className="cp-eyebrow-rule" aria-hidden="true" />
+                <span>Direct Conversation</span>
+              </p>
+
+              <h2 className="cp-wa-title" id="cp-whatsapp-heading">
+                Chat With Us on <em>WhatsApp</em>
+              </h2>
+
+              <p className="cp-wa-desc">
+                Have a reference photo, preferred dimensions, or a quick question before
+                sending a full brief? Reach our desk directly on WhatsApp for prompt,
+                personal guidance.
+              </p>
+
+              <p className="cp-wa-number">
+                <span>Official Studio Desk</span>
+                <strong>+91 {BUSINESS_PHONE_DISPLAY}</strong>
+              </p>
+
+              <div className="cp-wa-actions">
+                <a
+                  href={WHATSAPP_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="cp-btn-wa-primary"
+                >
+                  <WhatsAppIcon size={19} />
+                  <span>Chat With Us on WhatsApp</span>
+                </a>
+
+                <button
+                  type="button"
+                  onClick={scrollToInquiryForm}
+                  className="cp-wa-secondary-link"
+                >
+                  <span>Or Complete the Inquiry Form</span>
+                  <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Reuse Existing Global Footer */}
+      {/* Preserved Global Footer */}
       <Footer
         onOpenPrivacy={onOpenPrivacy}
         onOpenTerms={onOpenTerms}

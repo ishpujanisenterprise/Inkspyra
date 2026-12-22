@@ -25,6 +25,15 @@ import {
 
 interface B2BInquiryFormProps {
   initialCategory?: string;
+  variant?: 'default' | 'contact';
+  sectionId?: string;
+  source?: string;
+  asideImageSrc?: string;
+  asideImageAlt?: string;
+  asideCaption?: string;
+  eyebrowText?: string;
+  headingText?: string;
+  supportingText?: string;
 }
 
 interface FormDataState {
@@ -91,7 +100,18 @@ const INITIAL_FORM_STATE: FormDataState = {
   website: '',
 };
 
-export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({ initialCategory = '' }) => {
+export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
+  initialCategory = '',
+  variant = 'default',
+  sectionId = 'contact',
+  source = 'homepage-b2b-form',
+  asideImageSrc = '/images/hero-luxury-boxes.jpg',
+  asideImageAlt = 'Luxury packaging sample arrangement',
+  asideCaption = 'NDA & Confidential B2B Quotations',
+  eyebrowText = 'INQUIRE NOW',
+  headingText = "Let's Create Something Exceptional",
+  supportingText = 'Tell us about your project, quantity, customization requirements, and expected timeline. Our engineering and design team will review your brief and prepare a comprehensive manufacturing proposal.',
+}) => {
   const [formData, setFormData] = useState<FormDataState>({
     ...INITIAL_FORM_STATE,
     category: initialCategory || '',
@@ -282,7 +302,7 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({ initialCategory 
       payload.append('deliveryDate', formData.deliveryDate);
       payload.append('requirements', formData.requirements.trim());
       payload.append('website', formData.website);
-      payload.append('source', 'homepage-b2b-form');
+      payload.append('source', source);
 
       if (selectedFile) {
         payload.append('file', selectedFile, selectedFile.name);
@@ -373,16 +393,19 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({ initialCategory 
   const directFallbackWhatsApp = buildB2BWhatsAppFallbackUrl(fallbackPayload);
 
   return (
-    <section className="section section-soft inquiry-section" id="contact">
+    <section
+      className={`section section-soft inquiry-section${
+        variant === 'contact' ? ' inquiry-section--contact' : ''
+      }`}
+      id={sectionId}
+    >
       <div className="container">
         <div className="inquiry-grid">
           {/* Left Column: Context, Trust Points, Showcase */}
           <div className="inquiry-context">
-            <span className="eyebrow">INQUIRE NOW</span>
-            <h2 className="section-title">Let's Create Something Exceptional</h2>
-            <p className="inquiry-supporting-text">
-              Tell us about your project, quantity, customization requirements, and expected timeline. Our engineering and design team will review your brief and prepare a comprehensive manufacturing proposal.
-            </p>
+            <span className="eyebrow">{eyebrowText}</span>
+            <h2 className="section-title">{headingText}</h2>
+            <p className="inquiry-supporting-text">{supportingText}</p>
 
             <div className="inquiry-trust-list">
               <div className="inquiry-trust-item">
@@ -416,16 +439,16 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({ initialCategory 
 
             <div className="inquiry-showcase-card card-premium">
               <img
-                src="/images/hero-luxury-boxes.jpg"
-                alt="Luxury packaging sample arrangement"
-                width={500}
-                height={320}
+                src={asideImageSrc}
+                alt={asideImageAlt}
+                width={1248}
+                height={832}
                 loading="lazy"
                 className="inquiry-showcase-img"
               />
               <div className="inquiry-showcase-overlay">
                 <Shield size={16} className="inquiry-shield-icon" />
-                <span>NDA &amp; Confidential B2B Quotations</span>
+                <span>{asideCaption}</span>
               </div>
             </div>
           </div>
