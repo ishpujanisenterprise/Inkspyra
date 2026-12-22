@@ -1,0 +1,595 @@
+/* ==========================================================================
+   INKSPYRA INDUSTRIES — WEDDING INVITATION BOXES (E-commerce Listing & Detail)
+   Strictly scoped to .wib-* selectors — zero impact on global styles or other routes
+   Palette: Warm Alabaster (#FBF9F5) · Ink Navy (#0F274A) · Heritage Wine (#760D20)
+   ========================================================================== */
+
+.wib-page {
+  --wib-bg: #FBF9F5;
+  --wib-surface: #F3EDE3;
+  --wib-navy: #0F274A;
+  --wib-wine: #760D20;
+  --wib-ink: #1B2430;
+  --wib-body: #52555A;
+  --wib-muted: #787167;
+  --wib-line: rgba(15, 39, 74, 0.11);
+  --wib-serif: var(--font-serif, 'Playfair Display', Georgia, serif);
+  --wib-sans: var(--font-heading, 'Plus Jakarta Sans', sans-serif);
+  --wib-body-font: var(--font-body, 'Inter', sans-serif);
+  --wib-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  background-color: var(--wib-bg);
+  color: var(--wib-ink);
+  min-height: 100vh;
+  overflow-x: clip;
+  font-family: var(--wib-body-font);
+  -webkit-font-smoothing: antialiased;
+}
+
+.wib-container {
+  width: 100%;
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 0 clamp(1rem, 4vw, 3rem);
+  box-sizing: border-box;
+}
+
+.wib-page a:focus-visible,
+.wib-page button:focus-visible {
+  outline: 2px solid var(--wib-wine);
+  outline-offset: 3px;
+}
+
+/* ==========================================================================
+   TOP BAR — CLEAN BREADCRUMBS & BACK LINK
+   ========================================================================== */
+.wib-topbar {
+  border-bottom: 1px solid var(--wib-line);
+  background-color: var(--wib-bg);
+}
+
+.wib-topbar-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding-top: 0.85rem;
+  padding-bottom: 0.85rem;
+}
+
+.wib-breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.28rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-family: var(--wib-sans);
+  font-size: 0.7rem;
+  letter-spacing: 0.03em;
+  color: var(--wib-muted);
+}
+
+.wib-breadcrumbs a {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.wib-breadcrumbs a:hover {
+  color: var(--wib-wine);
+}
+
+.wib-crumb-sep {
+  display: flex;
+  align-items: center;
+  opacity: 0.5;
+}
+
+.wib-crumb-current {
+  color: var(--wib-navy);
+  font-weight: 600;
+}
+
+.wib-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--wib-sans);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--wib-wine);
+  text-decoration: none;
+  width: fit-content;
+  transition: gap 0.22s var(--wib-ease), opacity 0.2s ease;
+}
+
+.wib-back-link:hover {
+  gap: 0.6rem;
+  opacity: 0.85;
+}
+
+/* ==========================================================================
+   LISTING VIEW — MINIMAL HEADER + 4-PRODUCT E-COMMERCE GRID
+   ========================================================================== */
+.wib-listing-section {
+  padding: clamp(1.75rem, 3.6vw, 2.75rem) 0 clamp(3.5rem, 6vw, 5.25rem) 0;
+}
+
+.wib-header {
+  margin-bottom: clamp(1.5rem, 3vw, 2.25rem);
+  padding-bottom: 1.15rem;
+  border-bottom: 1px solid var(--wib-line);
+}
+
+.wib-title {
+  font-family: var(--wib-serif);
+  font-size: clamp(1.75rem, 5.2vw, 2.65rem);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  color: var(--wib-navy);
+  margin: 0 0 0.45rem 0;
+}
+
+.wib-subtitle {
+  font-family: var(--wib-body-font);
+  font-size: clamp(0.88rem, 1.35vw, 0.96rem);
+  line-height: 1.5;
+  color: var(--wib-body);
+  margin: 0;
+  max-width: 56ch;
+}
+
+/* Grid: 1 col on ultra-narrow (<360px), 2 cols on mobile/tablet, 4 cols on desktop */
+.wib-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.75rem;
+}
+
+.wib-card {
+  display: flex;
+  min-width: 0;
+}
+
+.wib-card-link {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  text-decoration: none;
+  color: inherit;
+  min-width: 0;
+}
+
+.wib-card-media {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: 2px;
+  background-color: var(--wib-surface);
+  border: 1px solid rgba(15, 39, 74, 0.06);
+}
+
+.wib-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.72s var(--wib-ease);
+}
+
+.wib-card-link:hover .wib-card-media img {
+  transform: scale(1.035);
+}
+
+.wib-card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  padding-top: 0.85rem;
+  gap: 0.3rem;
+}
+
+.wib-card-title {
+  font-family: var(--wib-serif);
+  font-size: 1.02rem;
+  font-weight: 600;
+  line-height: 1.28;
+  letter-spacing: -0.01em;
+  color: var(--wib-navy);
+  margin: 0;
+  transition: color 0.2s ease;
+}
+
+.wib-card-link:hover .wib-card-title {
+  color: var(--wib-wine);
+}
+
+.wib-card-desc {
+  font-family: var(--wib-body-font);
+  font-size: 0.79rem;
+  line-height: 1.48;
+  color: var(--wib-body);
+  margin: 0;
+}
+
+.wib-card-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: auto;
+  padding-top: 0.55rem;
+  font-family: var(--wib-sans);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--wib-wine);
+  transition: gap 0.22s var(--wib-ease), color 0.2s ease;
+}
+
+.wib-card-link:hover .wib-card-cta {
+  gap: 0.6rem;
+}
+
+/* ==========================================================================
+   PRODUCT DETAIL VIEW — SIMPLE, PRODUCT-FOCUSED
+   ========================================================================== */
+.wib-detail-section {
+  padding: clamp(1.75rem, 3.8vw, 3.25rem) 0 clamp(3.5rem, 6vw, 5.5rem) 0;
+}
+
+.wib-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(1.75rem, 4vw, 4rem);
+  align-items: start;
+}
+
+.wib-detail-media {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.wib-detail-thumbs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.wib-detail-thumb {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.4rem;
+  background-color: var(--wib-bg);
+  border: 1px solid var(--wib-line);
+  border-radius: 2px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.wib-detail-thumb:hover {
+  border-color: rgba(15, 39, 74, 0.35);
+}
+
+.wib-detail-thumb.is-active {
+  border-color: var(--wib-wine);
+  background-color: rgba(118, 13, 32, 0.03);
+}
+
+.wib-detail-thumb-img {
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: 2px;
+  background-color: var(--wib-surface);
+}
+
+.wib-detail-thumb-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.wib-detail-thumb-label {
+  font-family: var(--wib-sans);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--wib-navy);
+  line-height: 1.25;
+}
+
+.wib-detail-thumb.is-active .wib-detail-thumb-label {
+  color: var(--wib-wine);
+}
+
+.wib-detail-img-btn {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  border: 1px solid rgba(15, 39, 74, 0.08);
+  border-radius: 2px;
+  overflow: hidden;
+  background-color: var(--wib-surface);
+  cursor: zoom-in;
+}
+
+.wib-detail-img-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.7s var(--wib-ease);
+}
+
+.wib-detail-img-btn:hover img {
+  transform: scale(1.025);
+}
+
+.wib-zoom-badge {
+  position: absolute;
+  right: 0.85rem;
+  bottom: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.42rem 0.72rem;
+  background-color: rgba(251, 249, 245, 0.92);
+  color: var(--wib-navy);
+  font-family: var(--wib-sans);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-radius: 2px;
+  border: 1px solid rgba(15, 39, 74, 0.12);
+}
+
+.wib-detail-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.wib-detail-category {
+  font-family: var(--wib-sans);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--wib-wine);
+  margin: 0 0 0.6rem 0;
+}
+
+.wib-detail-title {
+  font-family: var(--wib-serif);
+  font-size: clamp(1.85rem, 5vw, 2.75rem);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  color: var(--wib-navy);
+  margin: 0 0 1rem 0;
+}
+
+.wib-detail-desc {
+  font-family: var(--wib-body-font);
+  font-size: 0.96rem;
+  line-height: 1.65;
+  color: var(--wib-body);
+  margin: 0 0 1.65rem 0;
+  max-width: 52ch;
+}
+
+.wib-detail-specs {
+  width: 100%;
+  margin: 0 0 1.85rem 0;
+  border-top: 1px solid var(--wib-line);
+}
+
+.wib-spec-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 34%) 1fr;
+  gap: 0.75rem 1.25rem;
+  padding: 0.78rem 0;
+  border-bottom: 1px solid var(--wib-line);
+  align-items: baseline;
+}
+
+.wib-spec-row dt {
+  font-family: var(--wib-sans);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--wib-muted);
+}
+
+.wib-spec-row dd {
+  margin: 0;
+  font-family: var(--wib-body-font);
+  font-size: 0.89rem;
+  line-height: 1.45;
+  color: var(--wib-ink);
+}
+
+.wib-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem 1.25rem;
+  width: 100%;
+  margin-bottom: 1.1rem;
+}
+
+.wib-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  background-color: var(--wib-navy);
+  color: #FBF9F5;
+  font-family: var(--wib-sans);
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 0.92rem 1.65rem;
+  border: 1px solid var(--wib-navy);
+  border-radius: 2px;
+  cursor: pointer;
+  width: 100%;
+  transition: background-color 0.24s var(--wib-ease), border-color 0.24s var(--wib-ease), transform 0.24s var(--wib-ease);
+}
+
+.wib-btn-primary:hover {
+  background-color: var(--wib-wine);
+  border-color: var(--wib-wine);
+  transform: translateY(-1px);
+}
+
+.wib-btn-whatsapp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  background-color: transparent;
+  color: var(--wib-navy);
+  font-family: var(--wib-sans);
+  font-size: 0.83rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 0.92rem 1.5rem;
+  border: 1px solid rgba(15, 39, 74, 0.24);
+  border-radius: 2px;
+  text-decoration: none;
+  width: 100%;
+  transition: border-color 0.22s ease, color 0.22s ease, background-color 0.22s ease;
+}
+
+.wib-btn-whatsapp:hover {
+  border-color: var(--wib-wine);
+  color: var(--wib-wine);
+  background-color: rgba(118, 13, 32, 0.03);
+}
+
+.wib-detail-note {
+  font-family: var(--wib-body-font);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--wib-muted);
+  margin: 0;
+  max-width: 48ch;
+}
+
+/* ==========================================================================
+   RESPONSIVE BREAKPOINTS
+   ========================================================================== */
+
+/* Standard Mobile (2 columns cleanly readable) */
+@media (min-width: 360px) {
+  .wib-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem 0.95rem;
+  }
+
+  .wib-card-title {
+    font-size: 0.94rem;
+  }
+
+  .wib-card-desc {
+    font-size: 0.74rem;
+  }
+}
+
+/* Tablet */
+@media (min-width: 640px) {
+  .wib-topbar-inner {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .wib-grid {
+    gap: 2.15rem 1.5rem;
+  }
+
+  .wib-card-body {
+    padding-top: 0.95rem;
+    gap: 0.35rem;
+  }
+
+  .wib-card-title {
+    font-size: 1.08rem;
+  }
+
+  .wib-card-desc {
+    font-size: 0.82rem;
+  }
+
+  .wib-btn-primary,
+  .wib-btn-whatsapp {
+    width: auto;
+  }
+}
+
+/* Desktop — Balanced 3-Column Grid (1024px–1199px) & Split Detail View */
+@media (min-width: 1024px) {
+  .wib-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2rem 1.5rem;
+  }
+
+  .wib-card-title {
+    font-size: 1.06rem;
+  }
+
+  .wib-card-desc {
+    font-size: 0.81rem;
+  }
+
+  .wib-detail-grid {
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+    align-items: center;
+  }
+
+  .wib-detail-info {
+    padding-left: clamp(0rem, 1.5vw, 1.5rem);
+  }
+}
+
+/* Wide Desktop — All 5 Products in One Clean Balanced Row */
+@media (min-width: 1200px) {
+  .wib-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1.75rem 1.25rem;
+  }
+
+  .wib-card-title {
+    font-size: 1rem;
+  }
+
+  .wib-card-desc {
+    font-size: 0.78rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wib-page *,
+  .wib-page *::before,
+  .wib-page *::after {
+    transition-duration: 0.01ms !important;
+  }
+}

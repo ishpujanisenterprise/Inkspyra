@@ -12,6 +12,7 @@ import {
   type ProductShowcase,
 } from '../../data/productShowcases';
 import { ProductLightbox } from './ProductLightbox';
+import { WeddingInvitationBoxesView } from './WeddingInvitationBoxesView';
 import { Footer } from '../Footer';
 import './ProductShowcasePage.css';
 
@@ -34,16 +35,21 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
   const pageRef = useRef<HTMLDivElement>(null);
   const gallerySectionRef = useRef<HTMLElement>(null);
 
+  const isWeddingInvitationBoxes =
+    product.categoryId === 'luxury-wedding' && product.slug === 'wedding-invitation-boxes';
+
   const related = getRelatedProductShowcases(product, 3);
 
   // Sync document title & reset lightbox on product change
   useEffect(() => {
+    if (isWeddingInvitationBoxes) return;
     document.title = `${product.name} — ${product.categoryName} | INKSPYRA INDUSTRIES`;
     setLightboxIndex(null);
-  }, [product]);
+  }, [product, isWeddingInvitationBoxes]);
 
   // Subtle editorial scroll reveals (safe against anchor jumps)
   useEffect(() => {
+    if (isWeddingInvitationBoxes) return;
     const root = pageRef.current;
     if (!root) return;
 
@@ -84,7 +90,18 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
       observer.disconnect();
       window.removeEventListener('scroll', revealVisibleOrPassed);
     };
-  }, [product.slug]);
+  }, [product.slug, isWeddingInvitationBoxes]);
+
+  if (isWeddingInvitationBoxes) {
+    return (
+      <WeddingInvitationBoxesView
+        onOpenQuote={onOpenQuote}
+        onNavigate={onNavigate}
+        onOpenPrivacy={onOpenPrivacy}
+        onOpenTerms={onOpenTerms}
+      />
+    );
+  }
 
   const scrollToGallery = () => {
     if (!gallerySectionRef.current) return;
