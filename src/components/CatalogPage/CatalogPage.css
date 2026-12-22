@@ -144,146 +144,288 @@
 }
 
 /* ==========================================================================
-   1. EDITORIAL SHOWROOM HERO (Mobile-First)
+   1. EDITORIAL SHOWROOM HERO — Atelier Monograph Opening Spread (Mobile-First)
+   Strictly scoped to .showroom-hero and .sr-hero-* selectors
    ========================================================================== */
 .showroom-hero {
+  --sr-champagne: #E9E1D4;
   background-color: var(--sr-bg);
-  padding: 1.25rem 0 2rem 0;
+  padding: 0.75rem 0 0 0;
   position: relative;
+  overflow-x: clip;
 }
 
-.showroom-hero-grid {
+/* Folio Top Bar */
+.sr-hero-folio {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.75rem;
+  margin-bottom: 1.35rem;
+  border-bottom: 1px solid rgba(15, 39, 74, 0.14);
+  font-family: var(--sr-sans);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: var(--sr-muted);
+  line-height: 1.2;
+}
+
+.sr-hero-folio-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--sr-wine);
+  flex-shrink: 0;
+}
+
+.sr-hero-folio-right {
+  text-align: right;
+  white-space: nowrap;
+  display: none;
+}
+
+.sr-hero-folio-mid {
+  display: inline;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Asymmetric Masthead */
+.sr-hero-masthead {
   display: flex;
   flex-direction: column;
-  gap: 1.65rem;
+  gap: 1.05rem;
+  margin-bottom: 1.65rem;
 }
 
-.showroom-hero-copy {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-}
-
-.showroom-hero-title {
+.sr-hero-title {
   font-family: var(--sr-serif);
-  font-size: clamp(2.15rem, 9.2vw, 3.05rem);
-  font-weight: 600;
-  line-height: 1.09;
-  letter-spacing: -0.025em;
+  font-size: clamp(2.15rem, 9.6vw, 3.15rem);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.028em;
   color: var(--sr-navy);
-  margin: 0 0 1rem 0;
+  margin: 0;
+  animation: srHeroFadeUp 0.68s var(--sr-ease) both;
 }
 
-.showroom-hero-title em {
+.sr-hero-title em {
   font-style: italic;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--sr-wine);
 }
 
-.showroom-hero-lead {
-  font-size: 0.94rem;
-  line-height: 1.6;
-  color: var(--sr-body);
-  margin: 0 0 1.25rem 0;
-  max-width: 44ch;
+.sr-hero-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.15rem;
+  animation: srHeroFadeUp 0.72s 0.08s var(--sr-ease) both;
 }
 
-.showroom-hero-actions {
+.sr-hero-lead {
+  font-family: var(--sr-body-font);
+  font-size: 0.92rem;
+  line-height: 1.62;
+  color: var(--sr-body);
+  margin: 0;
+  max-width: 48ch;
+}
+
+.sr-hero-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.85rem 1.4rem;
-  width: 100%;
-  margin-bottom: 1.4rem;
-}
-
-.showroom-hero-actions .showroom-btn-primary {
+  gap: 0.8rem 1.5rem;
   width: 100%;
 }
 
-.showroom-hero-index {
+.sr-hero-actions .showroom-btn-primary {
+  width: 100%;
+}
+
+/* Full-Width Campaign Stage with Subtle Champagne (#E9E1D4) Horizon Band */
+.sr-hero-stage {
+  position: relative;
+  padding-bottom: 1.5rem;
+  isolation: isolate;
+}
+
+.sr-hero-stage::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 22%;
+  bottom: 0;
+  background-color: var(--sr-champagne);
+  border-top: 1px solid rgba(15, 39, 74, 0.08);
+  z-index: -1;
+}
+
+/* Staggered 3-Plate Monograph Grid (Mobile: Lead full + 2-up diptych) */
+.sr-hero-triptych {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.85rem;
-  width: 100%;
-  margin: 0;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--sr-line);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem 0.75rem;
 }
 
-.showroom-hero-index dt {
+.sr-hero-plate {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  width: 100%;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+  min-width: 0;
+}
+
+.sr-hero-plate:focus-visible {
+  outline: 2px solid var(--sr-wine);
+  outline-offset: 4px;
+}
+
+.sr-hero-plate-lead {
+  grid-column: 1 / -1;
+  animation: srHeroPlateIn 0.76s 0.12s var(--sr-ease) both;
+}
+
+.sr-hero-plate-second {
+  animation: srHeroPlateIn 0.78s 0.2s var(--sr-ease) both;
+}
+
+.sr-hero-plate-third {
+  animation: srHeroPlateIn 0.8s 0.26s var(--sr-ease) both;
+}
+
+.sr-hero-plate-frame {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 2px;
+  background-color: #DCD3C4;
+  border: 1px solid rgba(15, 39, 74, 0.08);
+}
+
+.sr-hero-plate-frame.is-lead {
+  aspect-ratio: 3 / 2;
+}
+
+.sr-hero-plate-frame.is-side {
+  aspect-ratio: 4 / 3;
+}
+
+.sr-hero-plate-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.8s var(--sr-ease);
+}
+
+.sr-hero-plate:hover .sr-hero-plate-frame img {
+  transform: scale(1.032);
+}
+
+.sr-hero-plate-meta {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  margin-top: 0.5rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid rgba(15, 39, 74, 0.16);
   font-family: var(--sr-sans);
-  font-size: 0.62rem;
+  line-height: 1.25;
+  min-width: 0;
+}
+
+.sr-hero-plate-num {
+  font-size: 0.61rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--sr-wine);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.sr-hero-plate-label {
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--sr-navy);
+  white-space: normal;
+  line-height: 1.25;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sr-hero-plate-arrow {
+  color: var(--sr-wine);
+  flex-shrink: 0;
+  transition: transform 0.25s var(--sr-ease);
+}
+
+.sr-hero-plate:hover .sr-hero-plate-arrow {
+  transform: translate(2px, -2px);
+}
+
+/* Quiet Editorial Capabilities Index */
+.sr-hero-index {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem 1.25rem;
+  margin: 1.45rem 0 0 0;
+  padding-top: 1.05rem;
+  border-top: 1px solid rgba(15, 39, 74, 0.14);
+}
+
+.sr-hero-index dt {
+  font-family: var(--sr-sans);
+  font-size: 0.59rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--sr-muted);
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.2rem;
 }
 
-.showroom-hero-index dd {
+.sr-hero-index dd {
   margin: 0;
   font-family: var(--sr-sans);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 600;
   color: var(--sr-navy);
   line-height: 1.3;
 }
 
-/* Hero Visual Composition */
-.showroom-hero-media {
-  position: relative;
-  width: 100%;
+@keyframes srHeroFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-.showroom-hero-plate-main {
-  margin: 0;
-  width: 100%;
-}
-
-.showroom-hero-img-frame {
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  border-radius: 3px;
-  background-color: var(--sr-linen);
-}
-
-.showroom-hero-img-frame img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  transition: transform 0.9s var(--sr-ease);
-}
-
-.showroom-hero-plate-main:hover .showroom-hero-img-frame img {
-  transform: scale(1.035);
-}
-
-.showroom-plate-caption {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem;
-  margin-top: 0.65rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--sr-line);
-  font-family: var(--sr-sans);
-  font-size: 0.68rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--sr-muted);
-}
-
-.showroom-plate-caption span:first-child {
-  color: var(--sr-navy);
-  font-weight: 700;
-  flex-shrink: 0;
-}
-
-.showroom-hero-plate-inset {
-  display: none;
+@keyframes srHeroPlateIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* ==========================================================================
@@ -1044,10 +1186,39 @@
    ========================================================================== */
 @media (min-width: 640px) {
 
-  .showroom-hero-actions .showroom-btn-primary,
+  .sr-hero-actions .showroom-btn-primary,
   .showroom-collection-actions .showroom-btn-primary,
   .showroom-btn-light {
     width: auto;
+  }
+
+  .sr-hero-folio-mid {
+    display: inline;
+    text-align: center;
+  }
+
+  .sr-hero-folio-right {
+    display: inline;
+  }
+
+  .sr-hero-triptych {
+    gap: 1.25rem;
+  }
+
+  .sr-hero-plate-label {
+    font-size: 0.68rem;
+    letter-spacing: 0.09em;
+    white-space: nowrap;
+  }
+
+  .sr-hero-index {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem 1.5rem;
+    margin-top: 1.75rem;
+  }
+
+  .sr-hero-stage::before {
+    top: 30%;
   }
 
   .showroom-gallery-grid {
@@ -1079,62 +1250,88 @@
    ========================================================================== */
 @media (min-width: 1024px) {
 
-  /* Hero Editorial Split */
+  /* Editorial Monograph Hero — Staggered 3-Plate Gallery Spread */
   .showroom-hero {
-    padding: 3.25rem 0 4.25rem 0;
+    padding: 1.25rem 0 0 0;
   }
 
-  .showroom-hero-grid {
+  .sr-hero-folio {
+    font-size: 0.65rem;
+    padding-bottom: 0.85rem;
+    margin-bottom: 1.85rem;
+  }
+
+  .sr-hero-masthead {
     display: grid;
-    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
-    align-items: center;
-    gap: clamp(2.5rem, 5vw, 5rem);
+    grid-template-columns: minmax(0, 1.28fr) minmax(0, 0.82fr);
+    align-items: end;
+    gap: clamp(2rem, 4.5vw, 4.5rem);
+    margin-bottom: 2.35rem;
   }
 
-  .showroom-hero-title {
-    font-size: clamp(2.9rem, 4.35vw, 4.25rem);
-    margin-bottom: 1.25rem;
+  .sr-hero-title {
+    font-size: clamp(3.15rem, 4.9vw, 4.75rem);
+    line-height: 1.03;
+    letter-spacing: -0.03em;
   }
 
-  .showroom-hero-lead {
-    font-size: 1.03rem;
-    margin-bottom: 2rem;
+  .sr-hero-intro {
+    border-left: 1px solid rgba(15, 39, 74, 0.14);
+    padding-left: clamp(1.5rem, 2.8vw, 2.5rem);
+    padding-bottom: 0.2rem;
+    gap: 1.25rem;
   }
 
-  .showroom-hero-actions {
-    margin-bottom: 2.5rem;
+  .sr-hero-lead {
+    font-size: 0.98rem;
+    line-height: 1.65;
+    max-width: 44ch;
   }
 
-  /* Overlapping Signature Inset Frame */
-  .showroom-hero-media {
-    padding-left: 2.5rem;
-    padding-bottom: 2.75rem;
+  .sr-hero-stage {
+    padding-bottom: 1.85rem;
   }
 
-  .showroom-hero-img-frame {
-    aspect-ratio: 5 / 4;
+  .sr-hero-stage::before {
+    top: 36%;
   }
 
-  .showroom-hero-plate-inset {
-    display: block;
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    width: 34%;
-    aspect-ratio: 4 / 3;
-    margin: 0;
-    padding: 6px;
-    background-color: var(--sr-bg);
-    border: 1px solid var(--sr-line);
-    border-radius: 2px;
-    overflow: hidden;
+  /* Staggered museum-wall triptych: exact 3:2 lead + two exact 4:3 plates */
+  .sr-hero-triptych {
+    grid-template-columns: minmax(0, 1.54fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(1.25rem, 2vw, 1.85rem);
+    align-items: start;
   }
 
-  .showroom-hero-plate-inset img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
+  .sr-hero-plate-lead {
+    grid-column: auto;
+  }
+
+  .sr-hero-plate-second {
+    margin-top: clamp(2rem, 3.8vw, 3.35rem);
+  }
+
+  .sr-hero-plate-third {
+    margin-top: clamp(0.4rem, 1vw, 0.85rem);
+  }
+
+  .sr-hero-plate-meta {
+    margin-top: 0.65rem;
+    padding-top: 0.55rem;
+  }
+
+  .sr-hero-plate-label {
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+  }
+
+  .sr-hero-index {
+    margin-top: 1.85rem;
+    padding-top: 1.15rem;
+  }
+
+  .sr-hero-index dd {
+    font-size: 0.8rem;
   }
 
   /* Sticky Nav with Right Lookbook Anchor */
@@ -1329,7 +1526,12 @@
     transition: none !important;
   }
 
-  .showroom-plate {
+  .showroom-plate,
+  .sr-hero-title,
+  .sr-hero-intro,
+  .sr-hero-plate-lead,
+  .sr-hero-plate-second,
+  .sr-hero-plate-third {
     animation: none !important;
   }
 

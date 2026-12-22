@@ -198,30 +198,36 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   return (
     <div className="showroom-page" id="catalog-top" ref={pageRef}>
       {/* =========================================================================
-          1. EDITORIAL SHOWROOM HERO
+          1. EDITORIAL SHOWROOM HERO — Atelier Monograph Opening Spread
           ========================================================================= */}
       <section className="showroom-hero" aria-label="Inkspyra Catalog Introduction">
-        <div className="showroom-container">
-          <div className="showroom-hero-grid">
-            {/* Editorial Copy Column */}
-            <div className="showroom-hero-copy">
-              <p className="showroom-eyebrow">
-                <span className="showroom-eyebrow-rule" aria-hidden="true" />
-                <span>Inkspyra Atelier &middot; Digital Showroom</span>
+        <div className="showroom-container sr-hero-shell">
+          {/* Folio Top Strip */}
+          <div className="sr-hero-folio">
+            <span className="sr-hero-folio-brand">
+              <span className="showroom-eyebrow-rule" aria-hidden="true" />
+              <span>Inkspyra Atelier</span>
+            </span>
+            <span className="sr-hero-folio-mid">07 Curated Collections</span>
+            <span className="sr-hero-folio-right">Bespoke Packaging &amp; Fabrication</span>
+          </div>
+
+          {/* Asymmetric Masthead */}
+          <div className="sr-hero-masthead">
+            <h1 className="sr-hero-title">
+              Beyond Packaging.
+              <br />
+              <em>Built to Be Kept.</em>
+            </h1>
+
+            <div className="sr-hero-intro">
+              <p className="sr-hero-lead">
+                Bespoke rigid packaging, corporate and wedding gifting, precision MDF,
+                cast acrylic, and architectural display solutions — engineered in-house
+                and made to order.
               </p>
 
-              <h1 className="showroom-hero-title">
-                Crafted to Impress.
-                <br />
-                <em>Designed to Be Remembered.</em>
-              </h1>
-
-              <p className="showroom-hero-lead">
-                Discover extraordinary packaging, bespoke gifting and thoughtfully crafted
-                creations that transform every occasion into an experience.
-              </p>
-
-              <div className="showroom-hero-actions">
+              <div className="sr-hero-actions">
                 <button
                   type="button"
                   className="showroom-btn-primary"
@@ -239,52 +245,107 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                   <ArrowUpRight size={15} strokeWidth={1.75} />
                 </button>
               </div>
-
-              <dl className="showroom-hero-index" aria-label="Catalog Overview">
-                <div>
-                  <dt>Collections</dt>
-                  <dd>07 Curated Lines</dd>
-                </div>
-                <div>
-                  <dt>Craft</dt>
-                  <dd>MDF &middot; Acrylic &middot; Rigid</dd>
-                </div>
-                <div>
-                  <dt>Production</dt>
-                  <dd>Made to Order</dd>
-                </div>
-              </dl>
             </div>
+          </div>
+        </div>
 
-            {/* Signature Editorial Photography Composition */}
-            <div className="showroom-hero-media">
-              <figure className="showroom-hero-plate-main">
-                <div className="showroom-hero-img-frame">
+        {/* Full-Width Stage with Subtle Champagne (#E9E1D4) Horizon Band */}
+        <div className="sr-hero-stage">
+          <div className="showroom-container">
+            <div className="sr-hero-triptych">
+              {/* Plate 01 — Dominant Anchor (3:2 natural ratio) */}
+              <button
+                type="button"
+                className="sr-hero-plate sr-hero-plate-lead"
+                onClick={() => handleCategorySelect('premium-packaging', true)}
+                aria-label="Explore Premium Packaging collection"
+              >
+                <span className="sr-hero-plate-frame is-lead">
                   <img
-                    src="/images/hero-luxury-boxes.jpg"
-                    alt="Inkspyra cream laser-cut dry fruit presentation box beside a deep navy rigid hamper on marble"
-                    width={1200}
-                    height={896}
+                    src="/images/catalog-hero-atelier-ensemble.jpg"
+                    alt="Open deep ink-navy linen rigid presentation box with single magnetic flap, satin champagne-gold foil pinstripe border, and empty velvet cavities beside an ivory ribboned box and clear cast acrylic slab on travertine"
+                    width={1248}
+                    height={832}
                     loading="eager"
                     fetchPriority="high"
+                    decoding="async"
                   />
-                </div>
-                <figcaption className="showroom-plate-caption">
-                  <span>Plate 01</span>
-                  <span>Laser-Cut Presentation &amp; Rigid Hampers</span>
-                </figcaption>
-              </figure>
+                </span>
+                <span className="sr-hero-plate-meta">
+                  <span className="sr-hero-plate-num">01</span>
+                  <span className="sr-hero-plate-label">Rigid Packaging &amp; Presentation</span>
+                  <ArrowUpRight className="sr-hero-plate-arrow" size={14} strokeWidth={1.8} aria-hidden="true" />
+                </span>
+              </button>
 
-              <figure className="showroom-hero-plate-inset" aria-hidden="true">
-                <img
-                  src="/images/catalog-laser-cut-decorative-box.jpg"
-                  alt=""
-                  width={1200}
-                  height={896}
-                  loading="eager"
-                />
-              </figure>
+              {/* Plate 02 — Wedding & Precision MDF (4:3 natural ratio) */}
+              <button
+                type="button"
+                className="sr-hero-plate sr-hero-plate-second"
+                onClick={() => handleCategorySelect('luxury-wedding', true)}
+                aria-label="Explore Luxury Wedding Collections"
+              >
+                <span className="sr-hero-plate-frame is-side">
+                  <img
+                    src="/images/catalog-hero-wedding-mdf-craft.jpg"
+                    alt="Open warm-ivory matte-lacquer MDF wedding keepsake box with precision laser-cut geometric fretwork lid, burgundy velvet lining, blank cotton deckle-edge cards tied in champagne silk, and matching octagonal favor box"
+                    width={1152}
+                    height={864}
+                    loading="eager"
+                    decoding="async"
+                  />
+                </span>
+                <span className="sr-hero-plate-meta">
+                  <span className="sr-hero-plate-num">02</span>
+                  <span className="sr-hero-plate-label">Wedding &amp; MDF Craft</span>
+                  <ArrowUpRight className="sr-hero-plate-arrow" size={14} strokeWidth={1.8} aria-hidden="true" />
+                </span>
+              </button>
+
+              {/* Plate 03 — Acrylic & Illuminated Displays (4:3 natural ratio) */}
+              <button
+                type="button"
+                className="sr-hero-plate sr-hero-plate-third"
+                onClick={() => handleCategorySelect('displays-signage', true)}
+                aria-label="Explore Displays & Signage collection"
+              >
+                <span className="sr-hero-plate-frame is-side">
+                  <img
+                    src="/images/catalog-hero-acrylic-display-plinth.jpg"
+                    alt="Illuminated satin-ice frosted cast-acrylic display plinth with brushed brass collar and deep navy base topped with clear and champagne-smoke beveled cast acrylic risers and a matte ivory ceramic sphere"
+                    width={1152}
+                    height={864}
+                    loading="eager"
+                    decoding="async"
+                  />
+                </span>
+                <span className="sr-hero-plate-meta">
+                  <span className="sr-hero-plate-num">03</span>
+                  <span className="sr-hero-plate-label">Acrylic &amp; Display Plinths</span>
+                  <ArrowUpRight className="sr-hero-plate-arrow" size={14} strokeWidth={1.8} aria-hidden="true" />
+                </span>
+              </button>
             </div>
+
+            {/* Quiet Editorial Capabilities Index */}
+            <dl className="sr-hero-index" aria-label="Catalog Overview">
+              <div>
+                <dt>Collections</dt>
+                <dd>07 Curated Lines</dd>
+              </div>
+              <div>
+                <dt>Materials</dt>
+                <dd>Rigid &middot; MDF &middot; Cast Acrylic</dd>
+              </div>
+              <div>
+                <dt>Execution</dt>
+                <dd>In-House CAD to Dispatch</dd>
+              </div>
+              <div>
+                <dt>Production</dt>
+                <dd>Made to Order &middot; Pan-India</dd>
+              </div>
+            </dl>
           </div>
         </div>
       </section>
