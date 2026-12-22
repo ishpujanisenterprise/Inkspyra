@@ -42,13 +42,30 @@ const BUSINESS_PHONE_E164 = '+919058885998';
 const BUSINESS_EMAIL = 'dev@inkspyra.in';
 const BUSINESS_ADDRESS =
   'First Floor, T-35/2, Gud Mandi, Gole Market, Rudrapur, Uttarakhand, 263153';
-const MAPS_SEARCH_URL =
+const INKSPYRA_STUDIO_LOCATION = {
+  name: 'Inkspyra Studio',
+  placeId: 'ChIJq5o304h_oDkRceiII3KZBmw',
+  featureId: '0x39a07f88d3379aab:0x6c0699722388e871',
+  latitude: 28.9752471,
+  longitude: 79.3970996,
+  expandedGoogleMapsUrl:
+    'https://www.google.com/maps/dir/29.0439165,79.2563908/Inkspyra+Studio,+First+Floor,+Gur+Mandi,+Gole+Market,+T-35%2F2,+Rudrapur,+Uttarakhand+263153/@29.009482,79.2431314,12z/data=!3m2!4b1!5s0x39a07feca851c3e1:0x58c77b3bdf7da9b2!4m9!4m8!1m1!4e1!1m5!1m1!1s0x39a07f88d3379aab:0x6c0699722388e871!2m2!1d79.3970996!2d28.9752471?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D',
+} as const;
+
+const MAPS_OPEN_URL =
   'https://www.google.com/maps/search/?api=1&query=' +
-  encodeURIComponent(`${BUSINESS_ADDRESS}, India`);
+  encodeURIComponent(INKSPYRA_STUDIO_LOCATION.name) +
+  '&query_place_id=' +
+  encodeURIComponent(INKSPYRA_STUDIO_LOCATION.placeId);
+
+const MAPS_DIRECTIONS_URL =
+  'https://www.google.com/maps/dir/?api=1&destination=' +
+  encodeURIComponent(INKSPYRA_STUDIO_LOCATION.name) +
+  '&destination_place_id=' +
+  encodeURIComponent(INKSPYRA_STUDIO_LOCATION.placeId);
+
 const MAPS_EMBED_URL =
-  'https://maps.google.com/maps?q=' +
-  encodeURIComponent(`${BUSINESS_ADDRESS}, India`) +
-  '&t=&z=16&ie=UTF8&iwloc=&output=embed';
+  `https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1745!2d${INKSPYRA_STUDIO_LOCATION.longitude}!3d${INKSPYRA_STUDIO_LOCATION.latitude}!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s${encodeURIComponent(INKSPYRA_STUDIO_LOCATION.featureId)}!2s${encodeURIComponent(INKSPYRA_STUDIO_LOCATION.name)}!5e0!3m2!1sen!2sin!4v1700000000000!5m2!1sen!2sin`;
 
 const WHATSAPP_PREFILL =
   'Hello Inkspyra Industries, I would like to enquire about your products and customised solutions.';
@@ -389,7 +406,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                   <div className="cp-contact-content">
                     <span className="cp-contact-label">Address</span>
                     <a
-                      href={MAPS_SEARCH_URL}
+                      href={MAPS_OPEN_URL}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="cp-contact-link cp-contact-link-address"
@@ -715,7 +732,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                 Uttarakhand, 263153
               </address>
               <a
-                href={MAPS_SEARCH_URL}
+                href={MAPS_DIRECTIONS_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="cp-directions-link"
@@ -727,7 +744,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
 
             <div className="cp-map-frame">
               <iframe
-                title="Inkspyra Industries location map — Rudrapur, Uttarakhand"
+                title="Inkspyra Studio location map — Rudrapur, Uttarakhand"
                 src={MAPS_EMBED_URL}
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
