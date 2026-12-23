@@ -16,6 +16,10 @@ import { WeddingInvitationBoxesView } from './WeddingInvitationBoxesView';
 import { WeddingHampersView } from './WeddingHampersView';
 import { CeremonialTraysView } from './CeremonialTraysView';
 import { EventDecorView } from './EventDecorView';
+import { ReturnGiftPackagingView } from './ReturnGiftPackagingView';
+import { ExecutiveGiftSetsView } from './ExecutiveGiftSetsView';
+import { PersonalisedDeskAccessoriesView } from './PersonalisedDeskAccessoriesView';
+import { AwardsRecognitionView } from './AwardsRecognitionView';
 import { Footer } from '../Footer';
 import './ProductShowcasePage.css';
 
@@ -46,8 +50,23 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
     product.categoryId === 'luxury-wedding' && product.slug === 'ceremonial-trays-platters';
   const isEventDecor =
     product.categoryId === 'luxury-wedding' && product.slug === 'event-decor-table-elements';
+  const isReturnGiftPackaging =
+    product.categoryId === 'luxury-wedding' && product.slug === 'return-gift-packaging';
+  const isExecutiveGiftSets =
+    product.categoryId === 'corporate-gifting' && product.slug === 'executive-gift-sets';
+  const isPersonalisedDeskAccessories =
+    product.categoryId === 'corporate-gifting' && product.slug === 'personalised-desk-accessories';
+  const isAwardsRecognition =
+    product.categoryId === 'corporate-gifting' && product.slug === 'awards-recognition-gifts';
   const isDedicatedCollection =
-    isWeddingInvitationBoxes || isWeddingHampers || isCeremonialTrays || isEventDecor;
+    isWeddingInvitationBoxes ||
+    isWeddingHampers ||
+    isCeremonialTrays ||
+    isEventDecor ||
+    isReturnGiftPackaging ||
+    isExecutiveGiftSets ||
+    isPersonalisedDeskAccessories ||
+    isAwardsRecognition;
 
   const related = getRelatedProductShowcases(product, 3);
 
@@ -139,6 +158,50 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
   if (isEventDecor) {
     return (
       <EventDecorView
+        onOpenQuote={onOpenQuote}
+        onNavigate={onNavigate}
+        onOpenPrivacy={onOpenPrivacy}
+        onOpenTerms={onOpenTerms}
+      />
+    );
+  }
+
+  if (isReturnGiftPackaging) {
+    return (
+      <ReturnGiftPackagingView
+        onOpenQuote={onOpenQuote}
+        onNavigate={onNavigate}
+        onOpenPrivacy={onOpenPrivacy}
+        onOpenTerms={onOpenTerms}
+      />
+    );
+  }
+
+  if (isExecutiveGiftSets) {
+    return (
+      <ExecutiveGiftSetsView
+        onOpenQuote={onOpenQuote}
+        onNavigate={onNavigate}
+        onOpenPrivacy={onOpenPrivacy}
+        onOpenTerms={onOpenTerms}
+      />
+    );
+  }
+
+  if (isPersonalisedDeskAccessories) {
+    return (
+      <PersonalisedDeskAccessoriesView
+        onOpenQuote={onOpenQuote}
+        onNavigate={onNavigate}
+        onOpenPrivacy={onOpenPrivacy}
+        onOpenTerms={onOpenTerms}
+      />
+    );
+  }
+
+  if (isAwardsRecognition) {
+    return (
+      <AwardsRecognitionView
         onOpenQuote={onOpenQuote}
         onNavigate={onNavigate}
         onOpenPrivacy={onOpenPrivacy}
