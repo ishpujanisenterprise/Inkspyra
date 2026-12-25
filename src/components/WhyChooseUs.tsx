@@ -32,7 +32,7 @@ const CRAFT_MEDIUMS = [
   'Bespoke Finishing',
 ] as const;
 
-export const WhyChooseUs: React.FC = () => {
+export const WhyChooseUs: React.FC = React.memo(() => {
   return (
     <section
       className="partnership-section"
@@ -81,10 +81,13 @@ export const WhyChooseUs: React.FC = () => {
             <div className="cap-design-layout">
               <div className="cap-media-frame cap-design-media">
                 <img
-                  src="/images/about-modern-vision-studio.jpg"
+                  src="/images/about-modern-vision-studio.webp"
                   alt="Custom packaging prototypes, unfolded box dieline, brass caliper, optical acrylic squares, and wood veneer swatches arranged on a sunlit travertine table"
                   className="cap-media-img"
+                  width={1200}
+                  height={800}
                   loading="lazy"
+                  decoding="async"
                 />
                 <span className="cap-media-caption" aria-hidden="true">
                   <span className="cap-caption-swatch" />
@@ -123,10 +126,13 @@ export const WhyChooseUs: React.FC = () => {
           <article className="cap-panel cap-precision">
             <div className="cap-media-frame cap-precision-media">
               <img
-                src="/images/about-inkspyra-brand-studio.jpg"
+                src="/images/about-inkspyra-brand-studio.webp"
                 alt="Close-up of a craftsman fitting a precision laser-cut geometric wood filigree lid onto a matte deep-navy rigid box beside a clear optical acrylic block and material swatches"
                 className="cap-media-img"
+                width={1024}
+                height={1024}
                 loading="lazy"
+                decoding="async"
               />
             </div>
 
@@ -154,10 +160,13 @@ export const WhyChooseUs: React.FC = () => {
             <div className="cap-bulk-mat">
               <div className="cap-media-frame cap-bulk-media">
                 <img
-                  src="/images/catalog-custom-wedding-collection.jpg"
+                  src="/images/catalog-custom-wedding-collection.webp"
                   alt="Coordinated collection of consistently manufactured ivory and champagne-beige rigid boxes, hatboxes, silk pouches, and laser-cut trays styled on travertine plinths"
                   className="cap-media-img"
+                  width={1200}
+                  height={800}
                   loading="lazy"
+                  decoding="async"
                 />
               </div>
             </div>
@@ -238,4 +247,4 @@ export const WhyChooseUs: React.FC = () => {
       </div>
     </section>
   );
-};
+});

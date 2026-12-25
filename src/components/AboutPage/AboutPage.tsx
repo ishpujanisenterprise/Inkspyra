@@ -33,11 +33,13 @@ export const AboutPage: React.FC<AboutPageProps> = ({
           <div className="about-intro-visual-col">
             <div className="about-intro-img-frame">
               <img
-                src="/images/about-inkspyra-brand-studio.jpg"
+                src="/images/about-inkspyra-brand-studio.webp"
                 alt="Inkspyra Industries craftsman aligning a laser-cut walnut geometric lid onto a deep navy rigid gift box beside optical acrylic, ribbon spools, and material swatches"
                 width={800}
                 height={700}
                 loading="eager"
+                fetchPriority="high"
+                decoding="async"
                 className="about-intro-img"
               />
             </div>

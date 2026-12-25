@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import React, { Suspense, useState, useEffect, useCallback, useRef } from 'react';
 import { GlobalFixedBackground } from './components/GlobalFixedBackground';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
@@ -11,15 +11,50 @@ import { ClientIndustries } from './components/ClientIndustries';
 import { WhyChooseUs } from './components/WhyChooseUs';
 import { B2BInquiryForm } from './components/B2BInquiryForm';
 import { Footer } from './components/Footer';
-import { AboutPage } from './components/AboutPage/AboutPage';
-import { CatalogPage } from './components/CatalogPage/CatalogPage';
-import { ContactPage } from './components/ContactPage/ContactPage';
-import { ProductShowcasePage } from './components/ProductShowcase/ProductShowcasePage';
-import { parseProductRoute, getProductShowcase } from './data/productShowcases';
-import { QuoteModal } from './components/QuoteModal';
-import { LegalModal } from './components/LegalModal';
 import { WhatsAppContact } from './components/WhatsAppContact';
+import { parseProductRoute } from './utils/catalogRoutes';
+import { BUSINESS_PHONE_E164 } from './utils/businessConstants';
 import './App.css';
+
+const loadAboutPage = () => import('./components/AboutPage/AboutPage');
+const loadCatalogPage = () => import('./components/CatalogPage/CatalogPage');
+const loadContactPage = () => import('./components/ContactPage/ContactPage');
+const loadProductShowcasePage = () =>
+  import('./components/ProductShowcase/ProductShowcasePage');
+const loadQuoteModal = () => import('./components/QuoteModal');
+const loadLegalModal = () => import('./components/LegalModal');
+
+const AboutPage = React.lazy(() =>
+  loadAboutPage().then((m) => ({ default: m.AboutPage }))
+);
+const CatalogPage = React.lazy(() =>
+  loadCatalogPage().then((m) => ({ default: m.CatalogPage }))
+);
+const ContactPage = React.lazy(() =>
+  loadContactPage().then((m) => ({ default: m.ContactPage }))
+);
+const ProductShowcasePage = React.lazy(() =>
+  loadProductShowcasePage().then((m) => ({
+    default: m.ProductShowcasePage,
+  }))
+);
+const QuoteModal = React.lazy(() =>
+  loadQuoteModal().then((m) => ({ default: m.QuoteModal }))
+);
+const LegalModal = React.lazy(() =>
+  loadLegalModal().then((m) => ({ default: m.LegalModal }))
+);
+
+const prefetchedRoutes = new Set<string>();
+function prefetchRoute(path: string): void {
+  const normalized = path.split('?')[0].split('#')[0];
+  if (prefetchedRoutes.has(normalized)) return;
+  prefetchedRoutes.add(normalized);
+  if (normalized === '/about') void loadAboutPage();
+  else if (normalized === '/catalog') void loadCatalogPage();
+  else if (normalized === '/contact') void loadContactPage();
+  else if (normalized.startsWith('/catalog/')) void loadProductShowcasePage();
+}
 
 export function normalizeRoutePath(rawPath: string): string {
   if (!rawPath) return '/';
@@ -45,6 +80,10 @@ export function normalizeRoutePath(rawPath: string): string {
   return '/';
 }
 
+const RouteFallback: React.FC = () => (
+  <div style={{ minHeight: '60vh', background: '#FBF9F5' }} aria-busy="true" />
+);
+
 export function App() {
   const [currentPath, setCurrentPath] = useState<string>(() => {
     if (typeof window !== 'undefined') {
@@ -52,10 +91,30 @@ export function App() {
     }
     return '/';
   });
+  const [currentSearch, setCurrentSearch] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      return window.location.search || '';
+    }
+    return '';
+  });
 
   const [quoteModalOpen, setQuoteModalOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('Luxury Wedding Boxes');
   const [legalModalType, setLegalModalType] = useState<'privacy' | 'terms' | null>(null);
+  const currentPathRef = useRef(currentPath);
+  const navTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    currentPathRef.current = currentPath;
+  }, [currentPath]);
+
+  useEffect(() => {
+    return () => {
+      if (navTimerRef.current !== null) {
+        window.clearTimeout(navTimerRef.current);
+      }
+    };
+  }, []);
 
   // Clean up any malformed duplicate route paths in address bar on initial load
   useEffect(() => {
@@ -79,25 +138,32 @@ export function App() {
   useEffect(() => {
     const handlePopState = () => {
       setCurrentPath(normalizeRoutePath(window.location.pathname));
+      setCurrentSearch(window.location.search || '');
     };
 
+    let hashTimer: number | null = null;
+    let scrollToHash: (() => void) | null = null;
     if (window.location.hash) {
       const targetId = window.location.hash.replace('#', '');
-      const scrollToHash = () => {
+      scrollToHash = () => {
         const el = document.getElementById(targetId);
         if (el) {
           el.scrollIntoView({ behavior: 'instant' as ScrollBehavior });
         }
       };
-      window.setTimeout(scrollToHash, 150);
+      hashTimer = window.setTimeout(scrollToHash, 150);
       window.addEventListener('load', scrollToHash, { once: true });
     }
 
     window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      if (hashTimer !== null) window.clearTimeout(hashTimer);
+      if (scrollToHash) window.removeEventListener('load', scrollToHash);
+    };
   }, []);
 
-  const handleNavigate = (path: string, hash?: string) => {
+  const handleNavigate = useCallback((path: string, hash?: string) => {
     const [rawPath, targetSearch] = path.split('?');
     const targetPathname = normalizeRoutePath(rawPath);
 
@@ -105,14 +171,19 @@ export function App() {
     const validHash = hash && hash.startsWith('#') ? hash : '';
     const queryString = targetSearch ? `?${targetSearch}` : '';
 
-    const fullUrl = targetPathname === '/'
-      ? (validHash ? `/${validHash}` : (queryString ? `/${queryString}` : '/'))
-      : `${targetPathname}${queryString}${validHash}`;
+    const fullUrl =
+      targetPathname === '/'
+        ? validHash
+          ? `/${validHash}`
+          : queryString
+          ? `/${queryString}`
+          : '/'
+        : `${targetPathname}${queryString}${validHash}`;
 
-    if (targetPathname === currentPath) {
+    if (targetPathname === currentPathRef.current) {
       if (targetSearch) {
         window.history.pushState({}, '', fullUrl);
-        window.dispatchEvent(new Event('popstate'));
+        setCurrentSearch(queryString);
         return;
       }
       if (validHash && validHash !== '#home') {
@@ -127,45 +198,84 @@ export function App() {
     }
 
     window.history.pushState({}, '', fullUrl);
+    currentPathRef.current = targetPathname;
     setCurrentPath(targetPathname);
-    window.dispatchEvent(new Event('popstate'));
+    setCurrentSearch(queryString);
+
+    if (navTimerRef.current !== null) {
+      window.clearTimeout(navTimerRef.current);
+      navTimerRef.current = null;
+    }
 
     if (validHash && validHash !== '#home') {
-      setTimeout(() => {
+      navTimerRef.current = window.setTimeout(() => {
+        navTimerRef.current = null;
         const el = document.getElementById(validHash.replace('#', ''));
         if (el) {
           el.scrollIntoView({ behavior: 'smooth' });
         } else {
-          window.scrollTo({ top: 0, behavior: 'instant' });
+          window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
         }
       }, 70);
     } else {
-      window.scrollTo({ top: 0, behavior: 'instant' });
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     }
-  };
+  }, []);
 
-  const handleOpenQuote = (category?: string) => {
+  const handleOpenQuote = useCallback((category?: string) => {
     if (category) {
       setSelectedCategory(category);
     }
+    void loadQuoteModal();
     setQuoteModalOpen(true);
-  };
+  }, []);
 
-  const handleScrollToForm = (category?: string) => {
-    if (currentPath !== '/') {
-      handleNavigate('/', '#contact');
-      if (category) setSelectedCategory(category);
-      return;
-    }
+  const handleOpenPrivacy = useCallback(() => {
+    void loadLegalModal();
+    setLegalModalType('privacy');
+  }, []);
 
-    if (category) {
-      setSelectedCategory(category);
-    }
-    const formElement = document.getElementById('contact');
-    if (formElement) {
-      formElement.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
+  const handleOpenTerms = useCallback(() => {
+    void loadLegalModal();
+    setLegalModalType('terms');
+  }, []);
+
+  const handleCloseQuote = useCallback(() => setQuoteModalOpen(false), []);
+  const handleCloseLegal = useCallback(() => setLegalModalType(null), []);
+
+  const handleScrollToForm = useCallback(
+    (category?: string) => {
+      if (currentPathRef.current !== '/') {
+        handleNavigate('/', '#contact');
+        if (category) setSelectedCategory(category);
+        return;
+      }
+
+      if (category) {
+        setSelectedCategory(category);
+      }
+      const formElement = document.getElementById('contact');
+      if (formElement) {
+        formElement.scrollIntoView({ behavior: 'smooth' });
+      }
+    },
+    [handleNavigate]
+  );
+
+  const handleBookOrder = useCallback(
+    () => handleScrollToForm('In-House Manufacturing'),
+    [handleScrollToForm]
+  );
+
+  const handleExploreGifting = useCallback(
+    () => handleNavigate('/catalog?category=corporate-gifting'),
+    [handleNavigate]
+  );
+
+  const handleSelectIndustry = useCallback(
+    (name?: string) => handleScrollToForm(`Industry: ${name}`),
+    [handleScrollToForm]
+  );
 
   // IntersectionObserver for homepage section scroll reveals
   useEffect(() => {
@@ -191,140 +301,141 @@ export function App() {
     return () => observer.disconnect();
   }, [currentPath]);
 
+  const productRoute = parseProductRoute(currentPath);
+
+  let mainContent: React.ReactNode;
+  if (productRoute) {
+    mainContent = (
+      <main id="main-content" className="catalog-route-main" tabIndex={-1}>
+        <Suspense fallback={<RouteFallback />}>
+          <ProductShowcasePage
+            categoryId={productRoute.categoryId}
+            productSlug={productRoute.productSlug}
+            onOpenQuote={handleOpenQuote}
+            onNavigate={handleNavigate}
+            onOpenPrivacy={handleOpenPrivacy}
+            onOpenTerms={handleOpenTerms}
+          />
+        </Suspense>
+      </main>
+    );
+  } else if (currentPath === '/catalog') {
+    mainContent = (
+      <main id="main-content" className="catalog-route-main" tabIndex={-1}>
+        <Suspense fallback={<RouteFallback />}>
+          <CatalogPage
+            routeSearch={currentSearch}
+            onOpenQuote={handleOpenQuote}
+            onNavigate={handleNavigate}
+            onOpenPrivacy={handleOpenPrivacy}
+            onOpenTerms={handleOpenTerms}
+            onPrefetchRoute={prefetchRoute}
+          />
+        </Suspense>
+      </main>
+    );
+  } else if (currentPath === '/about') {
+    mainContent = (
+      <main id="main-content" className="about-route-main" tabIndex={-1}>
+        <Suspense fallback={<RouteFallback />}>
+          <AboutPage
+            onOpenQuote={handleOpenQuote}
+            onNavigate={handleNavigate}
+            onOpenPrivacy={handleOpenPrivacy}
+            onOpenTerms={handleOpenTerms}
+          />
+        </Suspense>
+      </main>
+    );
+  } else if (currentPath === '/contact') {
+    mainContent = (
+      <main id="main-content" className="contact-route-main" tabIndex={-1}>
+        <Suspense fallback={<RouteFallback />}>
+          <ContactPage
+            onNavigate={handleNavigate}
+            onOpenPrivacy={handleOpenPrivacy}
+            onOpenTerms={handleOpenTerms}
+          />
+        </Suspense>
+      </main>
+    );
+  } else {
+    mainContent = (
+      <main id="main-content" tabIndex={-1}>
+        <HeroSection
+          onOpenQuote={handleOpenQuote}
+          onNavigate={handleNavigate}
+          onPrefetchRoute={prefetchRoute}
+        />
+
+        <div className="content-stack-flow">
+          <ManufacturingCategories
+            onSelectCategory={handleScrollToForm}
+            onNavigate={handleNavigate}
+          />
+
+          <AcrylicCreations
+            onSelectProduct={handleScrollToForm}
+            onNavigate={handleNavigate}
+          />
+
+          <HomeStats />
+
+          <ManufacturingCapabilities onBookOrder={handleBookOrder} />
+
+          <PremiumGiftingShowcase onExploreCollection={handleExploreGifting} />
+
+          <ClientIndustries onSelectIndustry={handleSelectIndustry} />
+
+          <WhyChooseUs />
+
+          <B2BInquiryForm initialCategory={selectedCategory} />
+
+          <Footer
+            onOpenPrivacy={handleOpenPrivacy}
+            onOpenTerms={handleOpenTerms}
+            onNavigate={handleNavigate}
+            onPrefetchRoute={prefetchRoute}
+          />
+        </div>
+      </main>
+    );
+  }
+
   return (
     <div className="app-shell">
-      {/* 0. Global Fixed Background Layer (for Homepage) */}
+      <a href="#main-content" className="skip-to-content">
+        Skip to main content
+      </a>
+
       {currentPath === '/' && <GlobalFixedBackground />}
 
-      {/* 1. Global Navigation */}
       <Navbar
         onOpenQuote={handleOpenQuote}
         currentPath={currentPath}
         onNavigate={handleNavigate}
+        onPrefetchRoute={prefetchRoute}
       />
 
-      {/* 2. Page Router View */}
-      {(() => {
-        const productRoute = parseProductRoute(currentPath);
-        const activeProduct = productRoute
-          ? getProductShowcase(productRoute.categoryId, productRoute.productSlug)
-          : null;
+      {mainContent}
 
-        if (activeProduct) {
-          return (
-            <main id="main-content" className="catalog-route-main">
-              <ProductShowcasePage
-                product={activeProduct}
-                onOpenQuote={handleOpenQuote}
-                onNavigate={handleNavigate}
-                onOpenPrivacy={() => setLegalModalType('privacy')}
-                onOpenTerms={() => setLegalModalType('terms')}
-              />
-            </main>
-          );
-        }
-
-        if (currentPath === '/catalog') {
-          return (
-            <main id="main-content" className="catalog-route-main">
-              <CatalogPage
-                onOpenQuote={handleOpenQuote}
-                onNavigate={handleNavigate}
-                onOpenPrivacy={() => setLegalModalType('privacy')}
-                onOpenTerms={() => setLegalModalType('terms')}
-              />
-            </main>
-          );
-        }
-
-        if (currentPath === '/about') {
-          return (
-            <main id="main-content" className="about-route-main">
-              <AboutPage
-                onOpenQuote={handleOpenQuote}
-                onNavigate={handleNavigate}
-                onOpenPrivacy={() => setLegalModalType('privacy')}
-                onOpenTerms={() => setLegalModalType('terms')}
-              />
-            </main>
-          );
-        }
-
-        if (currentPath === '/contact') {
-          return (
-            <main id="main-content" className="contact-route-main">
-              <ContactPage
-                onNavigate={handleNavigate}
-                onOpenPrivacy={() => setLegalModalType('privacy')}
-                onOpenTerms={() => setLegalModalType('terms')}
-              />
-            </main>
-          );
-        }
-
-        return null;
-      })() || (
-        <main id="main-content">
-          {/* Pinned Stationary Hero Section */}
-          <HeroSection onOpenQuote={handleOpenQuote} onNavigate={handleNavigate} />
-
-          {/* Stacking Content Layer (Smoothly scrolls up and covers the pinned hero) */}
-          <div className="content-stack-flow">
-            {/* Our Manufacturing Categories */}
-            <ManufacturingCategories
-              onSelectCategory={handleScrollToForm}
-              onNavigate={handleNavigate}
-            />
-
-            {/* Custom Acrylic Creations */}
-            <AcrylicCreations
-              onSelectProduct={handleScrollToForm}
-              onNavigate={handleNavigate}
-            />
-
-            {/* Key Metrics & Statistics Section (Following Image 1) */}
-            <HomeStats />
-
-            {/* In-House Precision Manufacturing */}
-            <ManufacturingCapabilities onBookOrder={() => handleScrollToForm('In-House Manufacturing')} />
-
-            {/* Premium Gifting Showcase */}
-            <PremiumGiftingShowcase onExploreCollection={() => {
-              handleNavigate('/catalog?category=corporate-gifting');
-            }} />
-
-            {/* Who We Work With */}
-            <ClientIndustries onSelectIndustry={(name) => handleScrollToForm(`Industry: ${name}`)} />
-
-            {/* Why Choose Inkspyra Industries */}
-            <WhyChooseUs />
-
-            {/* Final Conversion Section: B2B Inquiry */}
-            <B2BInquiryForm initialCategory={selectedCategory} />
-
-            {/* Global Footer on Homepage */}
-            <Footer
-              onOpenPrivacy={() => setLegalModalType('privacy')}
-              onOpenTerms={() => setLegalModalType('terms')}
-              onNavigate={handleNavigate}
-            />
-          </div>
-        </main>
+      {quoteModalOpen && (
+        <Suspense fallback={null}>
+          <QuoteModal
+            isOpen={quoteModalOpen}
+            onClose={handleCloseQuote}
+            category={selectedCategory}
+          />
+        </Suspense>
       )}
 
-      {/* Modals & Floating Quick Actions */}
-      <QuoteModal
-        isOpen={quoteModalOpen}
-        onClose={() => setQuoteModalOpen(false)}
-        category={selectedCategory}
-      />
+      {legalModalType && (
+        <Suspense fallback={null}>
+          <LegalModal type={legalModalType} onClose={handleCloseLegal} />
+        </Suspense>
+      )}
 
-      <LegalModal
-        type={legalModalType}
-        onClose={() => setLegalModalType(null)}
-      />
-
-      <WhatsAppContact phoneNumber="+919058885998" />
+      <WhatsAppContact phoneNumber={BUSINESS_PHONE_E164} />
     </div>
   );
 }

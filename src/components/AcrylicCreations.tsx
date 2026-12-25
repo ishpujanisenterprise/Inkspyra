@@ -1,12 +1,79 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Layers, Briefcase, Diamond, ShieldCheck, Boxes, ArrowRight } from 'lucide-react';
+import { Layers, Diamond, ShieldCheck, Boxes, ArrowRight } from 'lucide-react';
 
 interface AcrylicCreationsProps {
   onSelectProduct?: (productName: string) => void;
   onNavigate?: (path: string, hash?: string) => void;
 }
 
-export const AcrylicCreations: React.FC<AcrylicCreationsProps> = ({ onSelectProduct, onNavigate }) => {
+const ACRYLIC_CARDS = [
+  {
+    id: 'acrylic-nameplates',
+    title: 'Personalized Acrylic\nNameplates',
+    description: 'Custom nameplates for desks and cabins with premium finishes and brand detailing.',
+    image: '/images/acrylic-nameplate.webp',
+    alt: 'Personalized crystal clear acrylic desk nameplate with wood stand',
+  },
+  {
+    id: 'acrylic-decor',
+    title: 'Event & Celebration\nDécor',
+    description: 'Acrylic cutouts, table décor, standees, and branding elements for special occasions.',
+    image: '/images/acrylic-decor.webp',
+    alt: 'Laser-cut gleaming gold mirror acrylic Happy Birthday event centerpiece',
+  },
+  {
+    id: 'acrylic-signage',
+    title: 'Office & Reception\nSignage',
+    description: 'Elegant acrylic signage for offices, meeting rooms, and reception areas.',
+    image: '/images/acrylic-sign.webp',
+    alt: 'Minimalist crystal-clear conference room acrylic office sign',
+  },
+  {
+    id: 'acrylic-displays',
+    title: 'Custom Acrylic\nDisplays',
+    description: 'Bespoke product displays, retail fixtures, and brand showcase solutions.',
+    image: '/images/acrylic-display.webp',
+    alt: 'Botanical laser cut gold and transparent custom acrylic showcase displays',
+  },
+] as const;
+
+const ACRYLIC_FEATURES = [
+  {
+    icon: <Diamond size={20} color="#981B35" strokeWidth={1.8} />,
+    label: 'Fine Laser Precision',
+  },
+  {
+    icon: <Layers size={20} color="#981B35" strokeWidth={1.8} />,
+    label: 'Bespoke by Design',
+  },
+  {
+    icon: <ShieldCheck size={20} color="#981B35" strokeWidth={1.8} />,
+    label: 'Gallery-Grade Finish',
+  },
+  {
+    icon: <Boxes size={20} color="#981B35" strokeWidth={1.8} />,
+    label: 'Shaped for Your Brand',
+  },
+] as const;
+
+const StackedAcrylicSheetsIcon = () => (
+  <svg
+    width="28"
+    height="28"
+    viewBox="0 0 28 28"
+    fill="none"
+    stroke="#981B35"
+    strokeWidth="1.7"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M14 2L2 8l12 6 12-6-12-6z" />
+    <path d="M2 14l12 6 12-6" />
+    <path d="M2 20l12 6 12-6" />
+  </svg>
+);
+
+export const AcrylicCreations: React.FC<AcrylicCreationsProps> = React.memo(({ onSelectProduct, onNavigate }) => {
   const [isVisible, setIsVisible] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
 
@@ -15,6 +82,7 @@ export const AcrylicCreations: React.FC<AcrylicCreationsProps> = ({ onSelectProd
       ([entry]) => {
         if (entry.isIntersecting) {
           setIsVisible(true);
+          observer.disconnect();
         }
       },
       { threshold: 0.12 }
@@ -27,120 +95,12 @@ export const AcrylicCreations: React.FC<AcrylicCreationsProps> = ({ onSelectProd
     return () => observer.disconnect();
   }, []);
 
-  // Custom Balloons Icon for Event & Celebration Décor matching reference
-  const BalloonsIcon = () => (
-    <svg 
-      width="24" 
-      height="24" 
-      viewBox="0 0 24 24" 
-      fill="none" 
-      stroke="#981B35" 
-      strokeWidth="1.8" 
-      strokeLinecap="round" 
-      strokeLinejoin="round"
-    >
-      <path d="M12 2a4.5 4.5 0 0 0-4.5 4.5c0 3 4.5 7 4.5 7s4.5-4 4.5-7A4.5 4.5 0 0 0 12 2z" />
-      <path d="M7 6a3.5 3.5 0 0 0-3.5 3.5c0 2.5 3.5 5.5 3.5 5.5" />
-      <path d="M17 6a3.5 3.5 0 0 1 3.5 3.5c0 2.5-3.5 5.5-3.5 5.5" />
-      <path d="M12 13.5v7.5" />
-      <path d="M10 18l2 3 2-3" />
-    </svg>
-  );
-
-  // Custom Nameplate Badge Icon for Personalized Acrylic Nameplates
-  const NameplateIcon = () => (
-    <svg 
-      width="24" 
-      height="24" 
-      viewBox="0 0 24 24" 
-      fill="none" 
-      stroke="#981B35" 
-      strokeWidth="1.8" 
-      strokeLinecap="round" 
-      strokeLinejoin="round"
-    >
-      <rect x="3" y="5" width="18" height="12" rx="2.5" />
-      <path d="M7 17v3h10v-3" />
-      <path d="M8 10h8" />
-    </svg>
-  );
-
-  // Stacked Acrylic Sheets Icon matching reference header
-  const StackedAcrylicSheetsIcon = () => (
-    <svg 
-      width="28" 
-      height="28" 
-      viewBox="0 0 28 28" 
-      fill="none" 
-      stroke="#981B35" 
-      strokeWidth="1.7" 
-      strokeLinecap="round" 
-      strokeLinejoin="round"
-    >
-      <path d="M14 2L2 8l12 6 12-6-12-6z" />
-      <path d="M2 14l12 6 12-6" />
-      <path d="M2 20l12 6 12-6" />
-    </svg>
-  );
-
-  const acrylicCards = [
-    {
-      id: 'acrylic-nameplates',
-      title: 'Personalized Acrylic\nNameplates',
-      description: 'Custom nameplates for desks and cabins with premium finishes and brand detailing.',
-      image: '/images/acrylic-nameplate.jpg',
-      alt: 'Personalized crystal clear acrylic desk nameplate with wood stand',
-      renderIcon: () => <NameplateIcon />,
-    },
-    {
-      id: 'acrylic-decor',
-      title: 'Event & Celebration\nDécor',
-      description: 'Acrylic cutouts, table décor, standees, and branding elements for special occasions.',
-      image: '/images/acrylic-decor.jpg',
-      alt: 'Laser-cut gleaming gold mirror acrylic Happy Birthday event centerpiece',
-      renderIcon: () => <BalloonsIcon />,
-    },
-    {
-      id: 'acrylic-signage',
-      title: 'Office & Reception\nSignage',
-      description: 'Elegant acrylic signage for offices, meeting rooms, and reception areas.',
-      image: '/images/acrylic-sign.jpg',
-      alt: 'Minimalist crystal-clear conference room acrylic office sign',
-      renderIcon: () => <Briefcase size={22} color="#981B35" strokeWidth={1.8} />,
-    },
-    {
-      id: 'acrylic-displays',
-      title: 'Custom Acrylic\nDisplays',
-      description: 'Bespoke product displays, retail fixtures, and brand showcase solutions.',
-      image: '/images/acrylic-display.jpg',
-      alt: 'Botanical laser cut gold and transparent custom acrylic showcase displays',
-      renderIcon: () => <Layers size={22} color="#981B35" strokeWidth={1.8} />,
-    },
-  ];
-
-  const features = [
-    {
-      icon: <Diamond size={20} color="#981B35" strokeWidth={1.8} />,
-      label: 'Fine Laser Precision',
-    },
-    {
-      icon: <Layers size={20} color="#981B35" strokeWidth={1.8} />,
-      label: 'Bespoke by Design',
-    },
-    {
-      icon: <ShieldCheck size={20} color="#981B35" strokeWidth={1.8} />,
-      label: 'Gallery-Grade Finish',
-    },
-    {
-      icon: <Boxes size={20} color="#981B35" strokeWidth={1.8} />,
-      label: 'Shaped for Your Brand',
-    },
-  ];
-
-  const handleCardClick = (cardTitle: string) => {
+  const handleCardClick = (e: React.MouseEvent<HTMLAnchorElement>, cardTitle: string) => {
     if (onNavigate) {
+      e.preventDefault();
       onNavigate('/catalog?category=acrylic-creations');
     } else if (onSelectProduct) {
+      e.preventDefault();
       onSelectProduct(cardTitle);
     }
   };
@@ -202,21 +162,14 @@ export const AcrylicCreations: React.FC<AcrylicCreationsProps> = ({ onSelectProd
 
         {/* 4 Product Category Cards Grid */}
         <div className="acrylic-cards-grid">
-          {acrylicCards.map((card, index) => (
-            <article 
-              key={card.id} 
+          {ACRYLIC_CARDS.map((card, index) => (
+            <a
+              key={card.id}
+              href="/catalog?category=acrylic-creations"
               className="acrylic-ref-card"
               style={{ animationDelay: `${index * 130}ms` }}
-              onClick={() => handleCardClick(card.title.replace('\n', ' '))}
-              role="button"
-              tabIndex={0}
-              aria-label={`${card.title.replace('\n', ' ')} — Request a Quote`}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  handleCardClick(card.title.replace('\n', ' '));
-                }
-              }}
+              onClick={(e) => handleCardClick(e, card.title.replace('\n', ' '))}
+              aria-label={`${card.title.replace('\n', ' ')} — Explore Acrylic Creations`}
             >
               {/* Card Image Area (50-55% of card height) */}
               <div className="acrylic-card-image-wrap">
@@ -226,6 +179,7 @@ export const AcrylicCreations: React.FC<AcrylicCreationsProps> = ({ onSelectProd
                   width={380}
                   height={250}
                   loading="lazy"
+                  decoding="async"
                   className="acrylic-card-img"
                 />
 
@@ -275,19 +229,19 @@ export const AcrylicCreations: React.FC<AcrylicCreationsProps> = ({ onSelectProd
                   <ArrowRight size={16} color="#FFFFFF" strokeWidth={2.2} className="corner-arrow-svg" />
                 </div>
               </div>
-            </article>
+            </a>
           ))}
         </div>
 
         {/* Bottom Feature Strip */}
         <div className="acrylic-features-strip">
-          {features.map((feat, index) => (
+          {ACRYLIC_FEATURES.map((feat, index) => (
             <React.Fragment key={index}>
               <div className="feature-strip-item">
                 <div className="feature-strip-icon">{feat.icon}</div>
                 <span className="feature-strip-text">{feat.label}</span>
               </div>
-              {index < features.length - 1 && (
+              {index < ACRYLIC_FEATURES.length - 1 && (
                 <span className="feature-strip-separator" aria-hidden="true"></span>
               )}
             </React.Fragment>
@@ -296,4 +250,4 @@ export const AcrylicCreations: React.FC<AcrylicCreationsProps> = ({ onSelectProd
       </div>
     </section>
   );
-};
+});

@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
+import { BUSINESS_PHONE_E164, BUSINESS_WHATSAPP_DIGITS } from '../utils/businessConstants';
 
 interface WhatsAppContactProps {
-  phoneNumber?: string; // Verified business number
+  phoneNumber?: string;
 }
 
 const WhatsAppBrandLogo: React.FC = () => (
@@ -18,26 +19,34 @@ const WhatsAppBrandLogo: React.FC = () => (
   </svg>
 );
 
-export const WhatsAppContact: React.FC<WhatsAppContactProps> = ({ phoneNumber = '+919058885998' }) => {
+export const WhatsAppContact: React.FC<WhatsAppContactProps> = React.memo(({
+  phoneNumber = BUSINESS_PHONE_E164,
+}) => {
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
+    let ticking = false;
+    const syncVisibility = () => {
+      ticking = false;
+      const next = window.scrollY > 300;
+      setIsVisible((prev) => (prev === next ? prev : next));
+    };
+
     const handleScroll = () => {
-      // Show only after scrolling past hero
-      if (window.scrollY > 300) {
-        setIsVisible(true);
-      } else {
-        setIsVisible(false);
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(syncVisibility);
       }
     };
 
+    syncVisibility();
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  if (!phoneNumber || !isVisible) return null;
+  const cleanNumber = phoneNumber.replace(/[^0-9]/g, '') || BUSINESS_WHATSAPP_DIGITS;
+  if (!isVisible) return null;
 
-  const cleanNumber = phoneNumber.replace(/[^0-9]/g, '');
   const whatsappUrl = `https://wa.me/${cleanNumber}`;
 
   return (
@@ -55,4 +64,4 @@ export const WhatsAppContact: React.FC<WhatsAppContactProps> = ({ phoneNumber = 
       </a>
     </aside>
   );
-};
+});

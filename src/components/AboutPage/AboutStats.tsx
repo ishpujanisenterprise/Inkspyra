@@ -43,29 +43,54 @@ export const AboutStats: React.FC = () => {
     pieces: 0,
     satisfaction: 0,
   });
-  const [hasAnimated, setHasAnimated] = useState(false);
+  const hasAnimatedRef = useRef(false);
+  const rafIdRef = useRef<number | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    // Respect reduced-motion accessibility preference
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const animateCounters = () => {
+      const duration = 2000; // 2 seconds smooth count-up
+      const startTime = performance.now();
 
-    if (prefersReducedMotion) {
-      setCounts({
-        exp: 8,
-        projects: 10000,
-        pieces: 500,
-        satisfaction: 98,
-      });
-      setHasAnimated(true);
+      const frame = (currentTime: number) => {
+        const elapsed = currentTime - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        // Ease-out cubic: decelerates gently towards the end
+        const easeProgress = 1 - Math.pow(1 - progress, 3);
+
+        const nextCounts: { [key: string]: number } = {};
+        STATS_DATA.forEach((stat) => {
+          nextCounts[stat.id] = Math.round(stat.target * easeProgress);
+        });
+
+        setCounts(nextCounts);
+
+        if (progress < 1) {
+          rafIdRef.current = requestAnimationFrame(frame);
+        } else {
+          rafIdRef.current = null;
+          setCounts({
+            exp: 8,
+            projects: 10000,
+            pieces: 500,
+            satisfaction: 98,
+          });
+        }
+      };
+
+      rafIdRef.current = requestAnimationFrame(frame);
+    };
+
+    if (typeof IntersectionObserver === 'undefined') {
+      setCounts({ exp: 8, projects: 10000, pieces: 500, satisfaction: 98 });
       return;
     }
 
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (entry.isIntersecting && !hasAnimated) {
-            setHasAnimated(true);
+          if (entry.isIntersecting && !hasAnimatedRef.current) {
+            hasAnimatedRef.current = true;
             animateCounters();
             observer.disconnect();
           }
@@ -78,41 +103,14 @@ export const AboutStats: React.FC = () => {
       observer.observe(sectionRef.current);
     }
 
-    return () => observer.disconnect();
-  }, [hasAnimated]);
-
-  const animateCounters = () => {
-    const duration = 2000; // 2 seconds smooth count-up
-    const startTime = performance.now();
-
-    const frame = (currentTime: number) => {
-      const elapsed = currentTime - startTime;
-      const progress = Math.min(elapsed / duration, 1);
-      // Ease-out cubic: decelerates gently towards the end
-      const easeProgress = 1 - Math.pow(1 - progress, 3);
-
-      const nextCounts: { [key: string]: number } = {};
-      STATS_DATA.forEach((stat) => {
-        nextCounts[stat.id] = Math.round(stat.target * easeProgress);
-      });
-
-      setCounts(nextCounts);
-
-      if (progress < 1) {
-        requestAnimationFrame(frame);
-      } else {
-        // Guarantee exact targets at end
-        setCounts({
-          exp: 8,
-          projects: 10000,
-          pieces: 500,
-          satisfaction: 98,
-        });
+    return () => {
+      observer.disconnect();
+      if (rafIdRef.current !== null) {
+        cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = null;
       }
     };
-
-    requestAnimationFrame(frame);
-  };
+  }, []);
 
   const formatNumber = (num: number, withCommas?: boolean) => {
     if (withCommas) {

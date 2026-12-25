@@ -10,8 +10,8 @@
   color: #102747;
   overflow-x: hidden;
   z-index: 2;
-  /* Crisp spacing below the sticky navbar */
-  padding-top: 5rem;
+  /* #main-content already provides the fixed 72px header offset */
+  padding-top: 0;
 }
 
 /* Common Container */
@@ -196,12 +196,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  width: calc(100vw - clamp(1rem, 2.5vw, 2.5rem));
+  width: calc(100% - clamp(2rem, 5vw, 5rem));
   max-width: 1540px;
-  /* Exactly matches the left margin of the slider stage below */
-  margin-left: clamp(1rem, 2.5vw, 2.5rem);
+  margin-left: auto;
   margin-right: auto;
-  padding-right: clamp(1.5rem, 5vw, 5rem);
+  padding-right: clamp(0rem, 2vw, 2rem);
   margin-bottom: clamp(1.75rem, 3vw, 2.75rem);
   box-sizing: border-box;
   gap: 1.5rem;
@@ -240,7 +239,7 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
   outline: none;
   box-shadow: 0 2px 6px rgba(16, 39, 71, 0.04);
 }
@@ -250,6 +249,11 @@
   border-color: #102747;
   color: #FFFFFF;
   transform: scale(1.06);
+}
+
+.history-nav-btn:focus-visible {
+  outline: 2px solid #941B35;
+  outline-offset: 2px;
 }
 
 .history-nav-btn:disabled {
@@ -263,11 +267,9 @@
   --slide-width: 93.5%;
   --slide-gap: 1.5%;
   position: relative;
-  /* Occupies full available width with left-shifted margin */
-  width: calc(100vw - clamp(1rem, 2.5vw, 2.5rem));
+  width: calc(100% - clamp(2rem, 5vw, 5rem));
   max-width: 1540px;
-  /* Left edge starts noticeably closer to left margin matching reference */
-  margin-left: clamp(1rem, 2.5vw, 2.5rem);
+  margin-left: auto;
   margin-right: auto;
   padding: 0;
   overflow: hidden;
@@ -285,7 +287,6 @@
   /* The formula transforms by exactly (slide-width + slide-gap) per step */
   transform: translateX(calc(-1 * var(--active-idx, 0) * (var(--slide-width) + var(--slide-gap))));
   transition: transform 720ms cubic-bezier(0.25, 1, 0.5, 1);
-  will-change: transform;
 }
 
 /* Each Slide — Unified Card with Left Photo (54%) & Right Content (46%) */
@@ -358,10 +359,9 @@
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: #FFFFFF;
-  background-color: rgba(16, 39, 71, 0.72);
+  background-color: rgba(16, 39, 71, 0.86);
   padding: 0.35rem 0.65rem;
   border-radius: 4px;
-  backdrop-filter: blur(4px);
   opacity: 0;
   transition: opacity 0.25s ease;
 }
@@ -423,13 +423,6 @@
   margin: 0;
 }
 
-/* Reduced Motion — disable track sliding */
-@media (prefers-reduced-motion: reduce) {
-  .history-slider-track {
-    transition: none !important;
-  }
-}
-
 /* ==========================================================================
    RESPONSIVENESS & ADAPTIVE BREAKPOINTS
    ========================================================================== */
@@ -463,9 +456,10 @@
 
   /* History Tablet */
   .history-editorial-top-row {
-    width: calc(100vw - 1.5rem);
-    margin-left: 1.5rem;
-    padding-right: 2.5rem;
+    width: calc(100% - 3rem);
+    margin-left: auto;
+    margin-right: auto;
+    padding-right: 0;
     margin-bottom: 2rem;
   }
 
@@ -478,8 +472,9 @@
     --slide-width: 90%;
     --slide-gap: 2%;
     height: clamp(440px, 50vh, 520px);
-    margin-left: 1.5rem;
-    width: calc(100vw - 1.5rem);
+    margin-left: auto;
+    margin-right: auto;
+    width: calc(100% - 3rem);
   }
 
   .history-slide {
@@ -498,7 +493,7 @@
 /* Mobile (< 768px) */
 @media (max-width: 767px) {
   .about-page-wrap {
-    padding-top: 4.25rem;
+    padding-top: 0;
   }
 
   .about-intro-section {
@@ -545,7 +540,7 @@
   }
 
   .history-editorial-top-row {
-    width: 100vw;
+    width: 100%;
     margin-left: 0;
     margin-right: 0;
     padding: 0 1.25rem;
@@ -554,14 +549,14 @@
   }
 
   .history-editorial-title {
-    font-size: clamp(1.4rem, 4.8vw, 2.2rem);
+    font-size: clamp(1.35rem, 4.8vw, 2.2rem);
     letter-spacing: 0.04em;
     white-space: nowrap;
   }
 
   .history-nav-btn {
-    width: 38px;
-    height: 38px;
+    width: 44px;
+    height: 44px;
   }
 
   .history-slider-stage {
@@ -570,7 +565,7 @@
     height: auto;
     margin-left: 0;
     margin-right: 0;
-    width: 100vw;
+    width: 100%;
     padding: 0 1rem;
     box-sizing: border-box;
   }
@@ -603,6 +598,14 @@
   .history-slide-description {
     font-size: 0.94rem;
     line-height: 1.68;
+  }
+}
+
+/* Very small phones (< 480px): allow History title to wrap cleanly */
+@media (max-width: 479px) {
+  .history-editorial-title {
+    white-space: normal;
+    line-height: 1.12;
   }
 }
 

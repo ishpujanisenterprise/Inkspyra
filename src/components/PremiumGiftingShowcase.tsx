@@ -4,7 +4,7 @@ interface PremiumGiftingShowcaseProps {
   onExploreCollection?: () => void;
 }
 
-export const PremiumGiftingShowcase: React.FC<PremiumGiftingShowcaseProps> = ({ onExploreCollection }) => {
+export const PremiumGiftingShowcase: React.FC<PremiumGiftingShowcaseProps> = React.memo(({ onExploreCollection }) => {
   const handleExploreClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
     if (onExploreCollection) {
@@ -35,7 +35,7 @@ export const PremiumGiftingShowcase: React.FC<PremiumGiftingShowcaseProps> = ({ 
 
           <div className="gifting-hero-cta-wrapper">
             <a
-              href="#categories"
+              href="/catalog?category=corporate-gifting"
               className="gifting-hero-btn"
               onClick={handleExploreClick}
               aria-label="Explore our collection — Bespoke Luxury Gifting and Festive Packaging by INKSPYRA INDUSTRIES"
@@ -50,11 +50,12 @@ export const PremiumGiftingShowcase: React.FC<PremiumGiftingShowcaseProps> = ({ 
         <div className="gifting-hero-right">
           <div className="gifting-product-stage">
             <img
-              src="/images/file_00000000dd688211abf80fad5d7c4638.png"
+              src="/images/file_00000000dd688211abf80fad5d7c4638.webp"
               alt="INKSPYRA INDUSTRIES — Bespoke Luxury Gift Boxes, Navy and Cream Packaging, and Curated Corporate Hampers"
               width={1774}
               height={887}
               loading="lazy"
+              decoding="async"
               className="gifting-transparent-png"
             />
           </div>
@@ -62,4 +63,4 @@ export const PremiumGiftingShowcase: React.FC<PremiumGiftingShowcaseProps> = ({ 
       </div>
     </section>
   );
-};
+});

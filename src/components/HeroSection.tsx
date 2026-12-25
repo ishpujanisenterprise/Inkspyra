@@ -4,9 +4,14 @@ import { ArrowRight } from 'lucide-react';
 interface HeroSectionProps {
   onOpenQuote: (category?: string) => void;
   onNavigate?: (path: string, hash?: string) => void;
+  onPrefetchRoute?: (path: string) => void;
 }
 
-export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenQuote, onNavigate }) => {
+export const HeroSection: React.FC<HeroSectionProps> = React.memo(({
+  onOpenQuote,
+  onNavigate,
+  onPrefetchRoute,
+}) => {
   const handleCatalogClick = (e: React.MouseEvent) => {
     e.preventDefault();
     if (onNavigate) {
@@ -118,6 +123,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenQuote, onNavigat
               <a
                 href="/catalog"
                 onClick={handleCatalogClick}
+                onMouseEnter={() => onPrefetchRoute?.('/catalog')}
+                onFocus={() => onPrefetchRoute?.('/catalog')}
                 className="hero-catalog-link"
                 id="hero-explore-products-btn"
               >
@@ -130,7 +137,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenQuote, onNavigat
           <div className="hero-product-stage-col">
             <div className="hero-product-stage-wrap">
               <img
-                src="/images/hero-luxury-packaging.png"
+                src="/images/hero-luxury-packaging.webp"
                 alt="INKSPYRA bespoke laser-cut wooden dry fruit gift box with navy hamper on marble platform"
                 className="hero-product-master-img"
                 width={1536}
@@ -145,4 +152,4 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenQuote, onNavigat
       </div>
     </section>
   );
-};
+});

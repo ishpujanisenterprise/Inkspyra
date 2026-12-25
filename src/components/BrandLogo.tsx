@@ -9,14 +9,14 @@ interface BrandLogoProps {
 export const BrandLogo: React.FC<BrandLogoProps> = ({ light = false, className = '', onClick }) => {
   return (
     <a
-      href="#home"
+      href="/"
       onClick={onClick}
       className={`brand-logo-wrapper ${className}`}
       aria-label="Inkspyra Industries Home"
     >
       <div className="brand-logo-mark">
         <img
-          src={light ? '/images/inkspyra-symbol-white.png' : '/images/inkspyra-symbol.png'}
+          src={light ? '/images/inkspyra-symbol-white.webp' : '/images/inkspyra-symbol.webp'}
           alt="Inkspyra Industries Symbol"
           className="brand-logo-img"
           width="36"

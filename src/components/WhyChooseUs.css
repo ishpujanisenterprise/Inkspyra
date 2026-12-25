@@ -7,6 +7,7 @@
   position: relative;
   width: 100%;
   background-color: #FAF7F2;
+  contain: layout style;
   padding: clamp(4.25rem, 7vw, 6.75rem) 0 clamp(4rem, 6.5vw, 6rem);
   border-top: 1px solid #EAE2D6;
   border-bottom: 1px solid #EAE2D6;
@@ -375,9 +376,7 @@
   align-items: center;
   gap: 0.45rem;
   padding: 0.42rem 0.72rem;
-  background-color: rgba(255, 253, 249, 0.92);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background-color: rgba(255, 253, 249, 0.96);
   border: 1px solid rgba(227, 217, 201, 0.9);
   border-radius: 2px;
   font-family: var(--font-heading, 'Plus Jakarta Sans', sans-serif);
@@ -855,23 +854,4 @@
 
 .partnership-section.in-view .partnership-footer-strip {
   animation: partnershipFadeUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) 330ms both;
-}
-
-/* Respect reduced motion preferences */
-@media (prefers-reduced-motion: reduce) {
-  .partnership-section.in-view .partnership-header,
-  .partnership-section.in-view .cap-panel,
-  .partnership-section.in-view .partnership-footer-strip {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
-  }
-
-  .cap-media-img {
-    transition: none !important;
-  }
-
-  .cap-panel:hover .cap-media-img {
-    transform: none !important;
-  }
 }

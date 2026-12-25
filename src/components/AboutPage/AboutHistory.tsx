@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface MilestoneItem {
@@ -19,7 +19,7 @@ const MILESTONES: MilestoneItem[] = [
     title: 'THE FOUNDATION',
     description:
       'Every great creation begins with an idea. Inkspyra Industries was built around a passion for craftsmanship, thoughtful design and the ability to transform materials into meaningful products. Our foundation reflects the values that continue to guide the way we work.',
-    imageSrc: '/images/about-workshop.jpg',
+    imageSrc: '/images/about-workshop.webp',
     imageAlt: 'Inkspyra Industries craftsman hand-assembling precision woodwork at foundation bench',
   },
   {
@@ -29,7 +29,7 @@ const MILESTONES: MilestoneItem[] = [
     title: 'RESILIENCE THROUGH CHALLENGES',
     description:
       'Growth comes from learning, adapting and moving forward. Through changing requirements and new creative challenges, we continue to refine our processes, strengthen our capabilities and deliver solutions that meet the evolving needs of our clients.',
-    imageSrc: '/images/proc-laser.jpg',
+    imageSrc: '/images/proc-laser.webp',
     imageAlt: 'High-precision CO2 laser beam cutting materials with tight mechanical tolerance',
   },
   {
@@ -39,7 +39,7 @@ const MILESTONES: MilestoneItem[] = [
     title: 'A MODERN VISION',
     description:
       'Today, Inkspyra brings design thinking and precision manufacturing together. With a focus on custom packaging, corporate gifting and bespoke MDF and acrylic creations, we continue to explore new possibilities while staying committed to quality and detail.',
-    imageSrc: '/images/about-modern-vision-studio.jpg',
+    imageSrc: '/images/about-modern-vision-studio.webp',
     imageAlt: 'Sun-lit modern packaging design studio showcasing matte rigid box prototypes, laser-cut wood inlays, acrylic and veneer swatches, and brass measuring tools',
   },
 ];
@@ -47,20 +47,23 @@ const MILESTONES: MilestoneItem[] = [
 export const AboutHistory: React.FC = () => {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
+  const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const animTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const touchStartX = useRef<number | null>(null);
   const touchEndX = useRef<number | null>(null);
   const wheelAccum = useRef(0);
   const wheelTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const total = MILESTONES.length;
+  const transitionDuration = 720; // 720ms deliberate luxury motion
 
-  const prefersReducedMotion = useMemo(() => {
-    if (typeof window === 'undefined') return false;
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  useEffect(() => {
+    return () => {
+      if (animTimerRef.current) clearTimeout(animTimerRef.current);
+      if (wheelTimeout.current) clearTimeout(wheelTimeout.current);
+    };
   }, []);
-
-  const transitionDuration = prefersReducedMotion ? 0 : 720; // 720ms deliberate luxury motion
 
   const goTo = useCallback(
     (targetIdx: number) => {
@@ -71,11 +74,13 @@ export const AboutHistory: React.FC = () => {
       setIsAnimating(true);
       setActiveIndex(targetIdx);
 
-      setTimeout(() => {
+      if (animTimerRef.current) clearTimeout(animTimerRef.current);
+      animTimerRef.current = setTimeout(() => {
         setIsAnimating(false);
+        animTimerRef.current = null;
       }, transitionDuration + 30);
     },
-    [activeIndex, isAnimating, total, transitionDuration]
+    [activeIndex, isAnimating, total]
   );
 
   const handlePrev = useCallback(() => {
@@ -86,13 +91,11 @@ export const AboutHistory: React.FC = () => {
     if (activeIndex < total - 1) goTo(activeIndex + 1);
   }, [activeIndex, total, goTo]);
 
-  // Keyboard navigation
+  // Scoped keyboard navigation — only when focus resides within this carousel section
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (!stageRef.current) return;
-      const rect = stageRef.current.getBoundingClientRect();
-      const isInView = rect.top < window.innerHeight && rect.bottom > 0;
-      if (!isInView) return;
+      const container = sectionRef.current;
+      if (!container || !container.contains(document.activeElement)) return;
 
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
@@ -165,7 +168,11 @@ export const AboutHistory: React.FC = () => {
   };
 
   return (
-    <section className="history-editorial-section" aria-label="The History of Inkspyra Industries">
+    <section
+      ref={sectionRef}
+      className="history-editorial-section"
+      aria-label="The History of Inkspyra Industries"
+    >
       {/* Top Header Row — Left Heading + Upper-Right Slider Navigation Controls */}
       <div className="history-editorial-top-row">
         <h2 className="history-editorial-title">HISTORY OF INKSPYRA</h2>
@@ -216,6 +223,9 @@ export const AboutHistory: React.FC = () => {
                   isNextPreview ? 'slide-next-peek' : ''
                 } ${isPrevPreview ? 'slide-prev-peek' : ''}`}
                 key={milestone.id}
+                role="group"
+                aria-roledescription="slide"
+                aria-label={`${idx + 1} of ${total}: ${milestone.year} ${milestone.title}`}
                 aria-hidden={!isCurrent}
                 onClick={() => {
                   if (isNextPreview) handleNext();
@@ -230,6 +240,7 @@ export const AboutHistory: React.FC = () => {
                     width={960}
                     height={640}
                     loading={idx === 0 ? 'eager' : 'lazy'}
+                    decoding="async"
                     className="history-slide-photo"
                   />
                   {isNextPreview && (

@@ -1,6 +1,6 @@
 import React from 'react';
 
-export const GlobalFixedBackground: React.FC = () => {
+export const GlobalFixedBackground: React.FC = React.memo(() => {
   return (
     <div className="global-fixed-background" aria-hidden="true">
       {/* Pure White Master Canvas */}
@@ -38,5 +38,5 @@ export const GlobalFixedBackground: React.FC = () => {
       </div>
     </div>
   );
-};
+});
 

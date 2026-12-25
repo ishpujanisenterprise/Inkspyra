@@ -112,9 +112,9 @@
   margin-bottom: clamp(0.9rem, 1.6vw, 1.25rem);
   border-bottom: 1px solid rgba(15, 39, 74, 0.14);
   font-family: var(--cp-sans);
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   font-weight: 700;
-  letter-spacing: 0.17em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--cp-muted);
   line-height: 1.2;
@@ -232,9 +232,9 @@
 
 .cp-hero-ledger dt {
   font-family: var(--cp-sans);
-  font-size: 0.59rem;
+  font-size: 0.6875rem;
   font-weight: 700;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--cp-muted);
   margin-bottom: 0.15rem;
@@ -310,9 +310,9 @@
 .cp-hero-plate-cap {
   padding: 0.3rem 0.12rem 0.05rem;
   font-family: var(--cp-sans);
-  font-size: 0.54rem;
+  font-size: 0.6875rem;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--cp-muted);
   line-height: 1.25;
@@ -389,9 +389,9 @@
 
 .cp-channel-num {
   font-family: var(--cp-sans);
-  font-size: 0.6rem;
+  font-size: 0.6875rem;
   font-weight: 700;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
   color: var(--cp-wine);
   font-variant-numeric: tabular-nums;
 }
@@ -434,9 +434,9 @@
 
 .cp-channel-label {
   font-family: var(--cp-sans);
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--cp-muted);
 }
@@ -1030,9 +1030,9 @@
 
 .cp-wa-number span {
   font-family: var(--cp-sans);
-  font-size: 0.6rem;
+  font-size: 0.6875rem;
   font-weight: 700;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: rgba(233, 225, 212, 0.72);
 }
@@ -1244,20 +1244,5 @@
 
   .cp-wa-media {
     max-height: 220px;
-  }
-}
-
-/* Reduced Motion */
-@media (prefers-reduced-motion: reduce) {
-  .contact-page *,
-  .contact-page *::before,
-  .contact-page *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
-
-  [data-cp-reveal] {
-    opacity: 1 !important;
-    transform: none !important;
   }
 }

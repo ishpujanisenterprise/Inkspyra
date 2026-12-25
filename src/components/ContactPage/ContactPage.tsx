@@ -9,6 +9,12 @@ import {
 } from 'lucide-react';
 import { B2BInquiryForm } from '../B2BInquiryForm';
 import { Footer } from '../Footer';
+import {
+  BUSINESS_EMAIL,
+  BUSINESS_PHONE_DISPLAY,
+  BUSINESS_PHONE_E164,
+  BUSINESS_WHATSAPP_DIGITS,
+} from '../../utils/businessConstants';
 import './ContactPage.css';
 
 interface ContactPageProps {
@@ -17,9 +23,6 @@ interface ContactPageProps {
   onOpenTerms: () => void;
 }
 
-const BUSINESS_PHONE_DISPLAY = '9058885998';
-const BUSINESS_PHONE_E164 = '+919058885998';
-const BUSINESS_EMAIL = 'dev@inkspyra.in';
 const BUSINESS_ADDRESS =
   'First Floor, T-35/2, Gud Mandi, Gole Market, Rudrapur, Uttarakhand, 263153';
 
@@ -51,7 +54,7 @@ const MAPS_EMBED_URL =
 
 const WHATSAPP_PREFILL =
   'Hello Inkspyra Industries, I would like to enquire about your products and customised solutions.';
-const WHATSAPP_URL = `https://wa.me/919058885998?text=${encodeURIComponent(WHATSAPP_PREFILL)}`;
+const WHATSAPP_URL = `https://wa.me/${BUSINESS_WHATSAPP_DIGITS}?text=${encodeURIComponent(WHATSAPP_PREFILL)}`;
 
 const WhatsAppIcon: React.FC<{ size?: number }> = ({ size = 20 }) => (
   <svg
@@ -72,6 +75,15 @@ export const ContactPage: React.FC<ContactPageProps> = ({
   onOpenTerms,
 }) => {
   const pageRef = useRef<HTMLDivElement>(null);
+  const focusTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (focusTimerRef.current !== null) {
+        window.clearTimeout(focusTimerRef.current);
+      }
+    };
+  }, []);
 
   // Page-level SEO title & meta description
   useEffect(() => {
@@ -96,28 +108,17 @@ export const ContactPage: React.FC<ContactPageProps> = ({
     };
   }, []);
 
-  // Gentle editorial scroll reveals (progressive enhancement — never hides above-fold content)
+  // Pure IntersectionObserver scroll reveals — zero scroll-linked getBoundingClientRect loops
   useEffect(() => {
     const root = pageRef.current;
     if (!root) return;
 
     const targets = root.querySelectorAll<HTMLElement>('[data-cp-reveal]');
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    if (prefersReduced || typeof IntersectionObserver === 'undefined') {
+    if (typeof IntersectionObserver === 'undefined') {
       targets.forEach((el) => el.classList.add('is-revealed'));
       return;
     }
-
-    const revealVisibleOrPassed = () => {
-      targets.forEach((el) => {
-        if (el.getBoundingClientRect().top < window.innerHeight * 0.96) {
-          el.classList.add('is-revealed');
-        }
-      });
-    };
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -128,15 +129,24 @@ export const ContactPage: React.FC<ContactPageProps> = ({
           }
         });
       },
-      { threshold: 0.05, rootMargin: '0px 0px -12px 0px' }
+      { threshold: 0.05, rootMargin: '0px 0px 40px 0px' }
     );
 
     targets.forEach((el) => observer.observe(el));
-    revealVisibleOrPassed();
-    window.addEventListener('scroll', revealVisibleOrPassed, { passive: true });
+
+    const rafId = window.requestAnimationFrame(() => {
+      const limit = window.innerHeight * 0.96;
+      targets.forEach((el) => {
+        if (!el.classList.contains('is-revealed') && el.getBoundingClientRect().top < limit) {
+          el.classList.add('is-revealed');
+          observer.unobserve(el);
+        }
+      });
+    });
+
     return () => {
+      window.cancelAnimationFrame(rafId);
       observer.disconnect();
-      window.removeEventListener('scroll', revealVisibleOrPassed);
     };
   }, []);
 
@@ -144,7 +154,9 @@ export const ContactPage: React.FC<ContactPageProps> = ({
     const el = document.getElementById('enquiry-form');
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      window.setTimeout(() => {
+      if (focusTimerRef.current !== null) window.clearTimeout(focusTimerRef.current);
+      focusTimerRef.current = window.setTimeout(() => {
+        focusTimerRef.current = null;
         const firstInput = document.getElementById('inquiry-fullName');
         firstInput?.focus({ preventScroll: true });
       }, 480);
@@ -213,7 +225,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                 </div>
                 <div>
                   <dt>Direct Desk</dt>
-                  <dd>+91 {BUSINESS_PHONE_DISPLAY}</dd>
+                  <dd>{BUSINESS_PHONE_DISPLAY}</dd>
                 </div>
               </dl>
             </div>
@@ -221,7 +233,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
             <div className="cp-hero-visuals" aria-hidden="false">
               <figure className="cp-hero-plate cp-hero-plate-main">
                 <img
-                  src="/images/catalog-hero-atelier-ensemble.jpg"
+                  src="/images/catalog-hero-atelier-ensemble.webp"
                   alt="Open deep-navy linen magnetic rigid box with champagne-gold pinstripe beside an ivory ribboned box and clear cast-acrylic display plaque on travertine"
                   width={1248}
                   height={832}
@@ -233,7 +245,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
 
               <figure className="cp-hero-plate cp-hero-plate-inset">
                 <img
-                  src="/images/about-inkspyra-brand-studio.jpg"
+                  src="/images/about-inkspyra-brand-studio.webp"
                   alt="Craftsman fitting a laser-cut geometric wood filigree lid onto a matte navy rigid box beside ribbon spools, brass clasps, and material swatches"
                   width={1024}
                   height={1024}
@@ -258,7 +270,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
             <a
               href={`tel:${BUSINESS_PHONE_E164}`}
               className="cp-channel"
-              aria-label={`Call Inkspyra Industries on +91 ${BUSINESS_PHONE_DISPLAY}`}
+              aria-label={`Call Inkspyra Industries on ${BUSINESS_PHONE_DISPLAY}`}
             >
               <div className="cp-channel-top">
                 <span className="cp-channel-num">01</span>
@@ -267,7 +279,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                 </span>
               </div>
               <span className="cp-channel-label">Call Us</span>
-              <span className="cp-channel-value">+91 {BUSINESS_PHONE_DISPLAY}</span>
+              <span className="cp-channel-value">{BUSINESS_PHONE_DISPLAY}</span>
               <span className="cp-channel-meta">
                 <span>Speak directly with our studio desk</span>
                 <ArrowUpRight size={15} strokeWidth={1.75} aria-hidden="true" />
@@ -298,7 +310,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
               target="_blank"
               rel="noopener noreferrer"
               className="cp-channel cp-channel-whatsapp"
-              aria-label={`Chat with Inkspyra Industries on WhatsApp at +91 ${BUSINESS_PHONE_DISPLAY}`}
+              aria-label={`Chat with Inkspyra Industries on WhatsApp at ${BUSINESS_PHONE_DISPLAY}`}
             >
               <div className="cp-channel-top">
                 <span className="cp-channel-num">03</span>
@@ -307,7 +319,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                 </span>
               </div>
               <span className="cp-channel-label">WhatsApp</span>
-              <span className="cp-channel-value">+91 {BUSINESS_PHONE_DISPLAY}</span>
+              <span className="cp-channel-value">{BUSINESS_PHONE_DISPLAY}</span>
               <span className="cp-channel-meta">
                 <span>Fast replies &amp; reference photo sharing</span>
                 <ArrowUpRight size={15} strokeWidth={1.75} aria-hidden="true" />
@@ -327,7 +339,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
         eyebrowText="Project Inquiry"
         headingText="Let's Create Something Exceptional"
         supportingText="Share your product category, estimated quantity, customization details, and target timeline. Our team reviews every brief carefully and prepares a tailored quotation."
-        asideImageSrc="/images/about-modern-vision-studio.jpg"
+        asideImageSrc="/images/about-modern-vision-studio.webp"
         asideImageAlt="Inkspyra design studio table displaying packaging dieline prototypes, wood and acrylic swatches, brass hardware, and caliper tools"
         asideCaption="Confidential B2B & Custom Quotations"
       />
@@ -407,7 +419,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
           <div className="cp-whatsapp-grid" data-cp-reveal>
             <figure className="cp-wa-media">
               <img
-                src="/images/catalog-hero-wedding-mdf-craft.jpg"
+                src="/images/catalog-hero-wedding-mdf-craft.webp"
                 alt="Open warm-ivory laser-cut jaali wedding keepsake box with deep burgundy velvet interior and deckle-edge cards tied in champagne silk ribbon"
                 width={1152}
                 height={864}
@@ -434,7 +446,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
 
               <p className="cp-wa-number">
                 <span>Official Studio Desk</span>
-                <strong>+91 {BUSINESS_PHONE_DISPLAY}</strong>
+                <strong>{BUSINESS_PHONE_DISPLAY}</strong>
               </p>
 
               <div className="cp-wa-actions">

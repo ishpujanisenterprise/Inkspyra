@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import './HomeStats.css';
 
 export interface StatItemConfig {
@@ -18,40 +18,44 @@ export interface HomeStatsProps {
   customStats?: StatItemConfig[];
 }
 
-export const HomeStats: React.FC<HomeStatsProps> = ({
+export const HomeStats: React.FC<HomeStatsProps> = React.memo(({
   yearsExperience = 8,
   projectsCompleted = 10000,
   customerSatisfaction = 98,
   companiesWorkedWith = 500,
   customStats,
 }) => {
-  const stats: StatItemConfig[] = customStats || [
-    {
-      id: 'years',
-      target: yearsExperience,
-      suffix: '+',
-      label: 'YEARS OF EXPERIENCE',
-    },
-    {
-      id: 'projects',
-      target: projectsCompleted,
-      suffix: '+',
-      label: 'PROJECTS COMPLETED',
-      formatCommas: true,
-    },
-    {
-      id: 'satisfaction',
-      target: customerSatisfaction,
-      suffix: '%',
-      label: 'CUSTOMER SATISFACTION',
-    },
-    {
-      id: 'companies',
-      target: companiesWorkedWith,
-      suffix: '+',
-      label: 'COMPANIES WORKED WITH',
-    },
-  ];
+  const stats = useMemo<StatItemConfig[]>(
+    () =>
+      customStats || [
+        {
+          id: 'years',
+          target: yearsExperience,
+          suffix: '+',
+          label: 'YEARS OF EXPERIENCE',
+        },
+        {
+          id: 'projects',
+          target: projectsCompleted,
+          suffix: '+',
+          label: 'PROJECTS COMPLETED',
+          formatCommas: true,
+        },
+        {
+          id: 'satisfaction',
+          target: customerSatisfaction,
+          suffix: '%',
+          label: 'CUSTOMER SATISFACTION',
+        },
+        {
+          id: 'companies',
+          target: companiesWorkedWith,
+          suffix: '+',
+          label: 'COMPANIES WORKED WITH',
+        },
+      ],
+    [customStats, yearsExperience, projectsCompleted, customerSatisfaction, companiesWorkedWith]
+  );
 
   const [counts, setCounts] = useState<{ [key: string]: number }>(() => {
     const initial: { [key: string]: number } = {};
@@ -61,30 +65,44 @@ export const HomeStats: React.FC<HomeStatsProps> = ({
     return initial;
   });
 
-  const [hasAnimated, setHasAnimated] = useState(false);
+  const hasAnimatedRef = useRef(false);
+  const rafRef = useRef<number | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    // Respect user's reduced-motion preference
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const section = sectionRef.current;
+    if (!section || hasAnimatedRef.current) return;
 
-    if (prefersReducedMotion) {
-      const finalCounts: { [key: string]: number } = {};
-      stats.forEach((s) => {
-        finalCounts[s.id] = s.target;
-      });
-      setCounts(finalCounts);
-      setHasAnimated(true);
-      return;
-    }
+    const animateCounters = () => {
+      const duration = 2000;
+      const startTime = performance.now();
+
+      const frame = (currentTime: number) => {
+        const elapsed = currentTime - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const easeProgress = 1 - Math.pow(1 - progress, 3);
+
+        const nextCounts: { [key: string]: number } = {};
+        stats.forEach((stat) => {
+          nextCounts[stat.id] = Math.round(stat.target * easeProgress);
+        });
+        setCounts(nextCounts);
+
+        if (progress < 1) {
+          rafRef.current = requestAnimationFrame(frame);
+        } else {
+          rafRef.current = null;
+        }
+      };
+
+      rafRef.current = requestAnimationFrame(frame);
+    };
 
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (entry.isIntersecting && !hasAnimated) {
-            setHasAnimated(true);
+          if (entry.isIntersecting && !hasAnimatedRef.current) {
+            hasAnimatedRef.current = true;
             animateCounters();
             observer.disconnect();
           }
@@ -93,43 +111,15 @@ export const HomeStats: React.FC<HomeStatsProps> = ({
       { threshold: 0.25 }
     );
 
-    if (sectionRef.current) {
-      observer.observe(sectionRef.current);
-    }
+    observer.observe(section);
 
-    return () => observer.disconnect();
-  }, [hasAnimated, stats]);
-
-  const animateCounters = () => {
-    const duration = 2000; // 2000ms smooth count-up
-    const startTime = performance.now();
-
-    const frame = (currentTime: number) => {
-      const elapsed = currentTime - startTime;
-      const progress = Math.min(elapsed / duration, 1);
-      // Smooth cubic ease-out
-      const easeProgress = 1 - Math.pow(1 - progress, 3);
-
-      const nextCounts: { [key: string]: number } = {};
-      stats.forEach((stat) => {
-        nextCounts[stat.id] = Math.round(stat.target * easeProgress);
-      });
-
-      setCounts(nextCounts);
-
-      if (progress < 1) {
-        requestAnimationFrame(frame);
-      } else {
-        const finalCounts: { [key: string]: number } = {};
-        stats.forEach((s) => {
-          finalCounts[s.id] = s.target;
-        });
-        setCounts(finalCounts);
+    return () => {
+      observer.disconnect();
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
       }
     };
-
-    requestAnimationFrame(frame);
-  };
+  }, [stats]);
 
   const formatNumber = (stat: StatItemConfig, val: number) => {
     if (stat.formatCommas) {
@@ -163,5 +153,4 @@ export const HomeStats: React.FC<HomeStatsProps> = ({
       </div>
     </section>
   );
-};
-
+});

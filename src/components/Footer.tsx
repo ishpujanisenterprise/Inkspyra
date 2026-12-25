@@ -1,16 +1,39 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { BrandLogo } from './BrandLogo';
 import { Mail, Phone, MapPin, ArrowUp } from 'lucide-react';
-import { CATALOG_CATEGORIES } from './CatalogPage/catalogData';
+import { CATALOG_NAV_LINKS } from '../utils/catalogRoutes';
+import {
+  BUSINESS_ADDRESS_SHORT,
+  BUSINESS_EMAIL,
+  BUSINESS_PHONE_DISPLAY,
+  BUSINESS_PHONE_E164,
+} from '../utils/businessConstants';
 
 interface FooterProps {
   onOpenPrivacy: () => void;
   onOpenTerms: () => void;
   onNavigate?: (path: string, hash?: string) => void;
+  onPrefetchRoute?: (path: string) => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onOpenPrivacy, onOpenTerms, onNavigate }) => {
-  const currentYear = new Date().getFullYear();
+const CURRENT_YEAR = new Date().getFullYear();
+
+export const Footer: React.FC<FooterProps> = React.memo(({
+  onOpenPrivacy,
+  onOpenTerms,
+  onNavigate,
+  onPrefetchRoute,
+}) => {
+  const scrollTimerRef = useRef<number | null>(null);
+  const currentYear = CURRENT_YEAR;
+
+  useEffect(() => {
+    return () => {
+      if (scrollTimerRef.current !== null) {
+        window.clearTimeout(scrollTimerRef.current);
+      }
+    };
+  }, []);
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -24,7 +47,9 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPrivacy, onOpenTerms, onNa
       onNavigate(path, hash);
       if (wasOnCatalog && isCatalogCategory) {
         const categoryId = path.split('category=')[1]?.split('&')[0] || '';
-        window.setTimeout(() => {
+        if (scrollTimerRef.current !== null) window.clearTimeout(scrollTimerRef.current);
+        scrollTimerRef.current = window.setTimeout(() => {
+          scrollTimerRef.current = null;
           const panel = document.getElementById(`catalog-panel-${categoryId}`);
           if (panel) {
             const top = panel.getBoundingClientRect().top + window.scrollY - 126;
@@ -58,7 +83,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPrivacy, onOpenTerms, onNa
               light={true}
               onClick={(e) => {
                 e.preventDefault();
-                if (onNavigate) onNavigate('/', '#home');
+                if (onNavigate) onNavigate('/');
                 else window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
             />
@@ -104,12 +129,14 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPrivacy, onOpenTerms, onNa
 
           {/* COLUMN 2 — PRODUCTS */}
           <div className="footer-col">
-            <h4 className="footer-heading">Products</h4>
+            <h3 className="footer-heading">Products</h3>
             <ul className="footer-links-list">
-              {CATALOG_CATEGORIES.map((category) => (
+              {CATALOG_NAV_LINKS.map((category) => (
                 <li key={category.id}>
                   <a
                     href={`/catalog?category=${category.id}`}
+                    onMouseEnter={() => onPrefetchRoute?.('/catalog')}
+                    onFocus={() => onPrefetchRoute?.('/catalog')}
                     onClick={(e) => handleLinkClick(e, `/catalog?category=${category.id}`)}
                   >
                     {category.name}
@@ -121,25 +148,40 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPrivacy, onOpenTerms, onNa
 
           {/* COLUMN 3 — QUICK LINKS */}
           <div className="footer-col">
-            <h4 className="footer-heading">Quick Links</h4>
+            <h3 className="footer-heading">Quick Links</h3>
             <ul className="footer-links-list">
               <li>
-                <a href="/" onClick={(e) => handleLinkClick(e, '/', '#home')}>
+                <a href="/" onClick={(e) => handleLinkClick(e, '/')}>
                   Home
                 </a>
               </li>
               <li>
-                <a href="/catalog" onClick={(e) => handleLinkClick(e, '/catalog')}>
+                <a
+                  href="/catalog"
+                  onMouseEnter={() => onPrefetchRoute?.('/catalog')}
+                  onFocus={() => onPrefetchRoute?.('/catalog')}
+                  onClick={(e) => handleLinkClick(e, '/catalog')}
+                >
                   Catalog
                 </a>
               </li>
               <li>
-                <a href="/about" onClick={(e) => handleLinkClick(e, '/about')}>
+                <a
+                  href="/about"
+                  onMouseEnter={() => onPrefetchRoute?.('/about')}
+                  onFocus={() => onPrefetchRoute?.('/about')}
+                  onClick={(e) => handleLinkClick(e, '/about')}
+                >
                   About Us
                 </a>
               </li>
               <li>
-                <a href="/contact" onClick={(e) => handleLinkClick(e, '/contact')}>
+                <a
+                  href="/contact"
+                  onMouseEnter={() => onPrefetchRoute?.('/contact')}
+                  onFocus={() => onPrefetchRoute?.('/contact')}
+                  onClick={(e) => handleLinkClick(e, '/contact')}
+                >
                   Contact Us
                 </a>
               </li>
@@ -148,19 +190,19 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPrivacy, onOpenTerms, onNa
 
           {/* COLUMN 4 — CONTACT */}
           <div className="footer-col footer-col-contact">
-            <h4 className="footer-heading">Contact</h4>
+            <h3 className="footer-heading">Contact</h3>
             <ul className="footer-contact-list">
               <li className="footer-contact-item">
                 <Phone size={16} className="footer-contact-icon" />
-                <a href="tel:+919058885998">+91 9058885998</a>
+                <a href={`tel:${BUSINESS_PHONE_E164}`}>{BUSINESS_PHONE_DISPLAY}</a>
               </li>
               <li className="footer-contact-item">
                 <Mail size={16} className="footer-contact-icon" />
-                <a href="mailto:dev@inkspyra.in">dev@inkspyra.in</a>
+                <a href={`mailto:${BUSINESS_EMAIL}`}>{BUSINESS_EMAIL}</a>
               </li>
               <li className="footer-contact-item">
                 <MapPin size={16} className="footer-contact-icon" />
-                <span>First Floor, T-35/2, Gud Mandi, Gole Market, Rudrapur, Uttarakhand, 263153, India</span>
+                <span>{BUSINESS_ADDRESS_SHORT}</span>
               </li>
             </ul>
             <div className="footer-badge-wrap">
@@ -198,4 +240,4 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPrivacy, onOpenTerms, onNa
       </div>
     </footer>
   );
-};
+});

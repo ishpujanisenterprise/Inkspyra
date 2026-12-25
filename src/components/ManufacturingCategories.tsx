@@ -1,12 +1,42 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Gift, Briefcase, Layers, Package, ArrowRight } from 'lucide-react';
+import { Package, ArrowRight } from 'lucide-react';
 
 interface ManufacturingCategoriesProps {
   onSelectCategory?: (category: string) => void;
   onNavigate?: (path: string, hash?: string) => void;
 }
 
-export const ManufacturingCategories: React.FC<ManufacturingCategoriesProps> = ({
+const CATEGORY_CARDS = [
+  {
+    id: 'wedding-packaging',
+    catalogCategory: 'luxury-wedding',
+    title: 'Luxury Wedding &\nFestive Packaging',
+    description: 'Premium, custom-crafted boxes for weddings, celebrations, and festive gifting.',
+    cta: 'Explore Wedding Boxes',
+    image: '/images/cat-wedding.webp',
+    alt: 'Luxury wedding invitation gift boxes with intricate golden MDF laser-cut filigree',
+  },
+  {
+    id: 'corporate-gifts',
+    catalogCategory: 'corporate-gifting',
+    title: 'Corporate Hampers &\nExecutive Deskware',
+    description: 'Branded corporate hampers and premium deskware for lasting brand impressions.',
+    cta: 'Explore Corporate Gifts',
+    image: '/images/cat-corporate.webp',
+    alt: 'Branded navy corporate gift box with notebook, luxury pen, and premium deskware',
+  },
+  {
+    id: 'signage-displays',
+    catalogCategory: 'displays-signage',
+    title: 'Architectural\nSignage & Displays',
+    description: 'Custom signage, dimensional lettering, retail displays, and branded architectural elements.',
+    cta: 'Explore Signage & Displays',
+    image: '/images/cat-signage.webp',
+    alt: 'Architectural dimensional illuminated signage for corporate headquarters',
+  },
+] as const;
+
+export const ManufacturingCategories: React.FC<ManufacturingCategoriesProps> = React.memo(({
   onSelectCategory,
   onNavigate,
 }) => {
@@ -18,6 +48,7 @@ export const ManufacturingCategories: React.FC<ManufacturingCategoriesProps> = (
       ([entry]) => {
         if (entry.isIntersecting) {
           setIsVisible(true);
+          observer.disconnect();
         }
       },
       { threshold: 0.15 }
@@ -30,54 +61,20 @@ export const ManufacturingCategories: React.FC<ManufacturingCategoriesProps> = (
     return () => observer.disconnect();
   }, []);
 
-  const categories = [
-    {
-      id: 'wedding-packaging',
-      catalogCategory: 'luxury-wedding',
-      title: 'Luxury Wedding &\nFestive Packaging',
-      titleDisplay: 'Luxury Wedding &\nFestive Packaging',
-      description: 'Premium, custom-crafted boxes for weddings, celebrations, and festive gifting.',
-      cta: 'Explore Wedding Boxes',
-      image: '/images/cat-wedding.jpg',
-      alt: 'Luxury wedding invitation gift boxes with intricate golden MDF laser-cut filigree',
-      icon: Gift,
-    },
-    {
-      id: 'corporate-gifts',
-      catalogCategory: 'corporate-gifting',
-      title: 'Corporate Hampers &\nExecutive Deskware',
-      titleDisplay: 'Corporate Hampers &\nExecutive Deskware',
-      description: 'Branded corporate hampers and premium deskware for lasting brand impressions.',
-      cta: 'Explore Corporate Gifts',
-      image: '/images/cat-corporate.jpg',
-      alt: 'Branded navy corporate gift box with notebook, luxury pen, and premium deskware',
-      icon: Briefcase,
-    },
-    {
-      id: 'signage-displays',
-      catalogCategory: 'displays-signage',
-      title: 'Architectural\nSignage & Displays',
-      titleDisplay: 'Architectural\nSignage & Displays',
-      description: 'Custom signage, dimensional lettering, retail displays, and branded architectural elements.',
-      cta: 'Explore Signage & Displays',
-      image: '/images/cat-signage.jpg',
-      alt: 'Architectural dimensional illuminated signage for corporate headquarters',
-      icon: Layers,
-    },
-  ];
-
-  const handleCardClick = (category: typeof categories[0]) => {
+  const handleCardClick = (e: React.MouseEvent<HTMLAnchorElement>, category: (typeof CATEGORY_CARDS)[number]) => {
     if (onNavigate) {
+      e.preventDefault();
       onNavigate(`/catalog?category=${category.catalogCategory}`);
     } else if (onSelectCategory) {
+      e.preventDefault();
       onSelectCategory(category.title.replace('\n', ' '));
     }
   };
 
   return (
-    <section 
-      ref={sectionRef} 
-      className={`categories-showcase-section ${isVisible ? 'is-visible' : ''}`} 
+    <section
+      ref={sectionRef}
+      className={`categories-showcase-section ${isVisible ? 'is-visible' : ''}`}
       id="categories"
     >
       {/* Background Subtle Elegant Guilloche / Wave Ribbons */}
@@ -135,22 +132,15 @@ export const ManufacturingCategories: React.FC<ManufacturingCategoriesProps> = (
 
         {/* 3 Categories Cards Grid */}
         <div className="categories-cards-grid">
-          {categories.map((cat, index) => {
+          {CATEGORY_CARDS.map((cat, index) => {
             return (
-              <article 
-                key={cat.id} 
+              <a
+                key={cat.id}
+                href={`/catalog?category=${cat.catalogCategory}`}
                 className="category-ref-card"
                 style={{ animationDelay: `${index * 150}ms` }}
-                onClick={() => handleCardClick(cat)}
-                tabIndex={0}
-                role="button"
+                onClick={(e) => handleCardClick(e, cat)}
                 aria-label={`${cat.title.replace('\n', ' ')} - ${cat.cta}`}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    handleCardClick(cat);
-                  }
-                }}
               >
                 {/* Upper 48-50% Card Image Area */}
                 <div className="ref-card-image-wrap">
@@ -160,25 +150,26 @@ export const ManufacturingCategories: React.FC<ManufacturingCategoriesProps> = (
                     width={420}
                     height={280}
                     loading="lazy"
+                    decoding="async"
                     className="ref-card-img"
                   />
 
                   {/* Curved Maroon Wave-shaped Divider at Bottom of Image */}
                   <div className="ref-image-wave-divider" aria-hidden="true">
-                    <svg 
-                      viewBox="0 0 380 50" 
-                      preserveAspectRatio="none" 
+                    <svg
+                      viewBox="0 0 380 50"
+                      preserveAspectRatio="none"
                       className="wave-divider-svg"
                     >
                       {/* Deep Maroon Elegant Swelling Wave on the Right Edge */}
-                      <path 
-                        d="M170 50 C230 46 270 24 330 20 C352 18 368 22 380 25 L380 50 Z" 
-                        fill="#8B1A2B" 
+                      <path
+                        d="M170 50 C230 46 270 24 330 20 C352 18 368 22 380 25 L380 50 Z"
+                        fill="#8B1A2B"
                       />
                       {/* White bottom-edge blend for smooth integration with content */}
-                      <path 
-                        d="M0 50 L0 26 C40 26 80 32 130 36 C180 40 220 45 280 47 L380 48 L380 50 Z" 
-                        fill="#FFFFFF" 
+                      <path
+                        d="M0 50 L0 26 C40 26 80 32 130 36 C180 40 220 45 280 47 L380 48 L380 50 Z"
+                        fill="#FFFFFF"
                       />
                     </svg>
                   </div>
@@ -217,11 +208,11 @@ export const ManufacturingCategories: React.FC<ManufacturingCategoriesProps> = (
                     <ArrowRight size={16} color="#FFFFFF" strokeWidth={2.2} className="corner-arrow-svg" />
                   </div>
                 </div>
-              </article>
+              </a>
             );
           })}
         </div>
       </div>
     </section>
   );
-};
+});

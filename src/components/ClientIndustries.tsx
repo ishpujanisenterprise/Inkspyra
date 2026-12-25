@@ -27,7 +27,7 @@ const INDUSTRY_SLIDES: IndustrySlide[] = [
     heading: 'Wedding Planners',
     description:
       'Bespoke invitation boxes, wedding hampers and personalised packaging for memorable celebrations.',
-    image: '/images/slider-01-wedding.png',
+    image: '/images/slider-01-wedding.webp',
     alt: 'Custom floral wedding invitation box with wax seal and satin ribbon',
     objectPosition: 'center center',
     panelBg: '#D5C3B0',
@@ -41,7 +41,7 @@ const INDUSTRY_SLIDES: IndustrySlide[] = [
     heading: 'Architects & Interior Designers',
     description:
       'Custom acrylic installations, dimensional signage and decorative MDF elements.',
-    image: '/images/slider-02-architects.png',
+    image: '/images/slider-02-architects.webp',
     alt: 'Architectural dimensional signage plaque with brushed metal and acrylic room markers',
     objectPosition: 'center center',
     panelBg: '#273647',
@@ -55,7 +55,7 @@ const INDUSTRY_SLIDES: IndustrySlide[] = [
     heading: 'Corporate Gifting Companies',
     description:
       'Premium executive hampers, branded gift boxes and bespoke corporate gifting collections.',
-    image: '/images/slider-03-corporate.png',
+    image: '/images/slider-03-corporate.webp',
     alt: 'Midnight navy executive corporate hamper box with bottle, notebook, pen, and matching bag',
     objectPosition: 'center center',
     panelBg: '#192436',
@@ -69,7 +69,7 @@ const INDUSTRY_SLIDES: IndustrySlide[] = [
     heading: 'Retail & Lifestyle Brands',
     description:
       'Custom retail packaging, branded product displays and premium presentation boxes.',
-    image: '/images/slider-04-retail.png',
+    image: '/images/slider-04-retail.webp',
     alt: 'Olive green botanical lifestyle rigid presentation boxes, sleeve, candle hamper, and carrier bag',
     objectPosition: 'center center',
     panelBg: '#3C4628',
@@ -83,7 +83,7 @@ const INDUSTRY_SLIDES: IndustrySlide[] = [
     heading: 'Event Management Agencies',
     description:
       'Custom event props, branded installations and bespoke acrylic presentation elements.',
-    image: '/images/slider-05-events.png',
+    image: '/images/slider-05-events.webp',
     alt: 'Burgundy and cream event welcome presentation with floral gift boxes, notebook, and easel signage',
     objectPosition: 'center center',
     panelBg: '#4F1B26',
@@ -97,7 +97,7 @@ const INDUSTRY_SLIDES: IndustrySlide[] = [
     heading: 'Wholesalers & Distributors',
     description:
       'Scalable production, consistent finishing and customised packaging for bulk requirements.',
-    image: '/images/slider-06-wholesalers.png',
+    image: '/images/slider-06-wholesalers.webp',
     alt: 'Packaging quality inspection and scalable bulk box manufacturing warehouse dispatch',
     objectPosition: 'center center',
     panelBg: '#5B362D',
@@ -110,15 +110,19 @@ const AUTOPLAY_INTERVAL_MS = 3500;
 const TRANSITION_DURATION_MS = 950;
 const SWIPE_THRESHOLD_PX = 45;
 
-export const ClientIndustries: React.FC<ClientIndustriesProps> = ({ onSelectIndustry }) => {
+export const ClientIndustries: React.FC<ClientIndustriesProps> = React.memo(({ onSelectIndustry }) => {
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const [exitingIndex, setExitingIndex] = useState<number | null>(null);
   const [direction, setDirection] = useState<'next' | 'prev'>('next');
   const [isAnimating, setIsAnimating] = useState<boolean>(false);
 
   const [isHovered, setIsHovered] = useState<boolean>(false);
+  const [isFocused, setIsFocused] = useState<boolean>(false);
+  const [isPageVisible, setIsPageVisible] = useState<boolean>(() =>
+    typeof document !== 'undefined' ? !document.hidden : true
+  );
   const [isInViewport, setIsInViewport] = useState<boolean>(false);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(false);
+  const [loadedSlides, setLoadedSlides] = useState<ReadonlySet<number>>(() => new Set([0]));
   const [isMobileViewport, setIsMobileViewport] = useState<boolean>(false);
   const [autoplayCycleKey, setAutoplayCycleKey] = useState<number>(0);
 
@@ -130,24 +134,41 @@ export const ClientIndustries: React.FC<ClientIndustriesProps> = ({ onSelectIndu
   const totalSlides = INDUSTRY_SLIDES.length;
   const activeSlide = INDUSTRY_SLIDES[activeIndex];
 
-  // Track prefers-reduced-motion and mobile viewport width
+  // Progressively load only active + adjacent slide images (avoids 6-image ~1.2 MB burst)
   useEffect(() => {
-    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const nextIdx = (activeIndex + 1) % totalSlides;
+    setLoadedSlides((prev) => {
+      if (prev.has(activeIndex) && (!isInViewport || prev.has(nextIdx))) {
+        return prev;
+      }
+      const updated = new Set(prev);
+      updated.add(activeIndex);
+      if (isInViewport) updated.add(nextIdx);
+      return updated;
+    });
+  }, [activeIndex, isInViewport, totalSlides]);
+
+  // Track mobile viewport width
+  useEffect(() => {
     const mobileQuery = window.matchMedia('(max-width: 767px)');
 
     const syncPreferences = () => {
-      setPrefersReducedMotion(motionQuery.matches);
       setIsMobileViewport(mobileQuery.matches);
     };
 
     syncPreferences();
-    motionQuery.addEventListener('change', syncPreferences);
     mobileQuery.addEventListener('change', syncPreferences);
 
     return () => {
-      motionQuery.removeEventListener('change', syncPreferences);
       mobileQuery.removeEventListener('change', syncPreferences);
     };
+  }, []);
+
+  // Pause autoplay when browser tab is hidden to save background CPU
+  useEffect(() => {
+    const handleVisibility = () => setIsPageVisible(!document.hidden);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
   }, []);
 
   // Pause autoplay when slider is scrolled out of the viewport
@@ -177,13 +198,12 @@ export const ClientIndustries: React.FC<ClientIndustriesProps> = ({ onSelectIndu
         (normalizedIndex > activeIndex ? 'next' : 'prev');
 
       setAutoplayCycleKey((prev) => prev + 1);
-
-      if (prefersReducedMotion) {
-        setActiveIndex(normalizedIndex);
-        setExitingIndex(null);
-        setIsAnimating(false);
-        return;
-      }
+      setLoadedSlides((prev) => {
+        if (prev.has(normalizedIndex)) return prev;
+        const updated = new Set(prev);
+        updated.add(normalizedIndex);
+        return updated;
+      });
 
       setDirection(resolvedDirection);
       setExitingIndex(activeIndex);
@@ -200,7 +220,7 @@ export const ClientIndustries: React.FC<ClientIndustriesProps> = ({ onSelectIndu
         transitionTimerRef.current = null;
       }, TRANSITION_DURATION_MS);
     },
-    [activeIndex, isAnimating, prefersReducedMotion, totalSlides]
+    [activeIndex, isAnimating, totalSlides]
   );
 
   const handleNext = useCallback(() => {
@@ -222,10 +242,11 @@ export const ClientIndustries: React.FC<ClientIndustriesProps> = ({ onSelectIndu
 
   // Determine whether autoplay should actively tick
   const isAutoplayActive =
+    isPageVisible &&
     isInViewport &&
     !isHovered &&
+    !isFocused &&
     !isAnimating &&
-    !prefersReducedMotion &&
     !isMobileViewport;
 
   // 3.5-second autoplay timer that resets after every slide change
@@ -337,6 +358,12 @@ export const ClientIndustries: React.FC<ClientIndustriesProps> = ({ onSelectIndu
           setIsHovered(false);
           handlePointerCancel();
         }}
+        onFocus={() => setIsFocused(true)}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            setIsFocused(false);
+          }
+        }}
         onPointerDown={handlePointerDown}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerCancel}
@@ -350,12 +377,13 @@ export const ClientIndustries: React.FC<ClientIndustriesProps> = ({ onSelectIndu
             return (
               <article
                 key={slide.id}
+                id={`industry-panel-${slide.id}`}
+                role="tabpanel"
+                aria-labelledby={`industry-tab-${slide.id}`}
                 className={`editorial-slide-frame ${stateClass} ${
                   slide.isLightPanel ? 'slide-panel-light' : 'slide-panel-dark'
                 }`}
                 aria-hidden={!isCurrent}
-                aria-roledescription="slide"
-                aria-label={`${slide.number} of 06: ${slide.heading}`}
               >
                 {/* LEFT PANEL — 30% Solid Dominant-Matched Color & Editorial Copy */}
                 <div
@@ -392,14 +420,19 @@ export const ClientIndustries: React.FC<ClientIndustriesProps> = ({ onSelectIndu
                   className="editorial-panel-right"
                   style={{ background: slide.rightPanelBg }}
                 >
-                  <img
-                    src={slide.image}
-                    alt={slide.alt}
-                    draggable={false}
-                    className="panel-slide-image"
-                    style={{ objectPosition: slide.objectPosition }}
-                    loading={idx === 0 ? 'eager' : 'lazy'}
-                  />
+                  {loadedSlides.has(idx) && (
+                    <img
+                      src={slide.image}
+                      alt={slide.alt}
+                      draggable={false}
+                      className="panel-slide-image"
+                      width={1200}
+                      height={800}
+                      style={{ objectPosition: slide.objectPosition }}
+                      loading={idx === 0 ? 'eager' : 'lazy'}
+                      decoding="async"
+                    />
+                  )}
                 </div>
               </article>
             );
@@ -415,9 +448,11 @@ export const ClientIndustries: React.FC<ClientIndustriesProps> = ({ onSelectIndu
                 return (
                   <button
                     key={slide.id}
+                    id={`industry-tab-${slide.id}`}
                     type="button"
                     role="tab"
                     aria-selected={isActive}
+                    aria-controls={`industry-panel-${slide.id}`}
                     aria-label={`View slide ${slide.number}: ${slide.heading}`}
                     className={`editorial-segment-btn ${isActive ? 'is-active' : ''}`}
                     onClick={() =>
@@ -469,4 +504,4 @@ export const ClientIndustries: React.FC<ClientIndustriesProps> = ({ onSelectIndu
       </div>
     </section>
   );
-};
+});
