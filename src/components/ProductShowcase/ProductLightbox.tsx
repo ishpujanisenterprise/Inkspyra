@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { ProductGalleryImage } from '../../data/productShowcases';
+import './ProductLightbox.css';
 
 interface ProductLightboxProps {
   images: ProductGalleryImage[];
@@ -10,12 +11,16 @@ interface ProductLightboxProps {
   onChangeIndex: (nextIndex: number) => void;
 }
 
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export const ProductLightbox: React.FC<ProductLightboxProps> = ({
   images,
   activeIndex,
   onClose,
   onChangeIndex,
 }) => {
+  const dialogRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const touchStartX = useRef<number | null>(null);
   const isOpen = activeIndex !== null && images[activeIndex] !== undefined;
@@ -32,12 +37,26 @@ export const ProductLightbox: React.FC<ProductLightboxProps> = ({
       if (e.key === 'Escape') {
         e.preventDefault();
         onClose();
-      } else if (e.key === 'ArrowRight') {
+      } else if (e.key === 'ArrowRight' && images.length > 1) {
         e.preventDefault();
         onChangeIndex((activeIndex + 1) % images.length);
-      } else if (e.key === 'ArrowLeft') {
+      } else if (e.key === 'ArrowLeft' && images.length > 1) {
         e.preventDefault();
         onChangeIndex((activeIndex - 1 + images.length) % images.length);
+      } else if (e.key === 'Tab' && dialogRef.current) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
 
@@ -71,6 +90,7 @@ export const ProductLightbox: React.FC<ProductLightboxProps> = ({
 
   const lightboxNode = (
     <div
+      ref={dialogRef}
       className="ps-lightbox"
       role="dialog"
       aria-modal="true"
@@ -107,7 +127,7 @@ export const ProductLightbox: React.FC<ProductLightboxProps> = ({
         )}
 
         <figure className="ps-lightbox-figure">
-          <img src={current.src} alt={current.alt} />
+          <img src={current.src} alt={current.alt} decoding="async" />
           <figcaption className="ps-lightbox-caption">
             <strong>{current.title}</strong>
             {current.caption && <span>{current.caption}</span>}

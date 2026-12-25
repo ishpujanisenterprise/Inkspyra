@@ -435,9 +435,7 @@
   position: sticky;
   top: 72px;
   z-index: 40;
-  background-color: rgba(251, 249, 245, 0.94);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background-color: rgba(251, 249, 245, 0.98);
   border-top: 1px solid var(--sr-line);
   border-bottom: 1px solid var(--sr-line);
 }
@@ -558,7 +556,10 @@
 .showroom-crumb-link {
   background: none;
   border: none;
-  padding: 0;
+  padding: 0.45rem 0.15rem;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
   color: inherit;
   cursor: pointer;
   transition: color 0.2s ease;
@@ -659,26 +660,6 @@
   letter-spacing: 0.11em;
   text-transform: uppercase;
   color: var(--sr-muted);
-}
-
-.showroom-collection-lead-media {
-  margin: 0;
-  width: 100%;
-}
-
-.showroom-lead-img-frame {
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  border-radius: 3px;
-  background-color: var(--sr-linen);
-}
-
-.showroom-lead-img-frame img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
 }
 
 /* Gallery Monograph Plates (No puffy cards, no heavy shadows!) */
@@ -800,6 +781,7 @@
    ========================================================================== */
 .showroom-lookbook {
   background-color: var(--sr-linen);
+  contain: layout style;
   padding: 3.75rem 0 4.25rem 0;
   border-top: 1px solid rgba(15, 39, 74, 0.06);
   border-bottom: 1px solid rgba(15, 39, 74, 0.06);
@@ -995,6 +977,7 @@
    ========================================================================== */
 .showroom-craft {
   background-color: var(--sr-bg);
+  contain: layout style;
   padding: 3.75rem 0 4.25rem 0;
 }
 
@@ -1420,7 +1403,7 @@
   }
 
   .showroom-gallery-grid.is-eight-up .showroom-plate:nth-child(n+3) .showroom-plate-media,
-  .showroom-gallery-grid.is-seven-up .showroom-plate:not(.showroom-plate-wide):nth-child(n+3) .showroom-plate-media,
+  .showroom-gallery-grid.is-seven-up .showroom-plate:not(.showroom-plate-wide):nth-child(n+3):nth-child(-n+5) .showroom-plate-media,
   .showroom-gallery-grid.is-five-up .showroom-plate:nth-child(n+3) .showroom-plate-media {
     aspect-ratio: 4 / 3;
   }
@@ -1528,31 +1511,5 @@
   .showroom-gallery-grid.is-five-up .showroom-plate:first-child .showroom-plate-media,
   .showroom-gallery-grid.is-seven-up .showroom-plate:first-child .showroom-plate-media {
     aspect-ratio: 16 / 9;
-  }
-}
-
-/* ==========================================================================
-   9. ACCESSIBILITY: Reduced Motion
-   ========================================================================== */
-@media (prefers-reduced-motion: reduce) {
-  [data-reveal] {
-    opacity: 1 !important;
-    transform: none !important;
-    transition: none !important;
-  }
-
-  .showroom-plate,
-  .sr-hero-title,
-  .sr-hero-intro,
-  .sr-hero-plate-lead,
-  .sr-hero-plate-second,
-  .sr-hero-plate-third {
-    animation: none !important;
-  }
-
-  .showroom-page *,
-  .showroom-page *::before,
-  .showroom-page *::after {
-    transition-duration: 0.01ms !important;
   }
 }

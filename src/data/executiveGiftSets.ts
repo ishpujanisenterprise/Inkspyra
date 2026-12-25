@@ -24,7 +24,7 @@ export const EXECUTIVE_GIFT_SETS_ITEMS: ExecutiveGiftSetProduct[] = [
       'Navy and charcoal desk organiser gift set pairing executive stationery with personalised desk essentials.',
     description:
       'Designed for executive desks and leadership appointments, this hinged presentation box transforms neatly into a permanent workspace organiser. Finished in deep ink-navy matte lacquer with brushed-gunmetal hardware and a blank metallic front nameplate, its charcoal suede-lined compartments house a stitched navy leatherette notebook, weighted metal rollerball pen, slim business card holder, anodized desk organiser block, and a frosted-acrylic nameplate seated on a solid dark-walnut base.',
-    image: '/images/executive-gift-sets/executive-signature-desk-set.jpg',
+    image: '/images/executive-gift-sets/executive-signature-desk-set.webp',
     alt: 'Open deep ink-navy matte lacquered MDF executive desk gift box on honed warm-grey stone, propped on brushed-gunmetal hinges with dark grey ribbon stays and a blank brushed silver-champagne front nameplate, matte charcoal suede interior holding a navy stitched leatherette A5 notebook with elastic strap, charcoal and gunmetal rollerball pen, slim gunmetal and leatherette business card holder, anodized charcoal desk organiser block, and blank frosted-acrylic nameplate in a dark-walnut base',
     details: [
       {
@@ -60,7 +60,7 @@ export const EXECUTIVE_GIFT_SETS_ITEMS: ExecutiveGiftSetProduct[] = [
       'Linen-wrapped book-style onboarding kit curated for a thoughtful, organised first-day employee experience.',
     description:
       'Created to make every new hire feel valued from day one, this contemporary book-style magnetic-flap box opens cleanly to reveal a recessed branding frame and a cotton welcome card tucked beneath a sage ribbon loop. Inside its die-cut warm beige molded tray sit daily workspace essentials in a calm ivory, beige, and muted sage-green palette: an ivory linen journal, matte insulated tumbler, matching metal ballpoint pen, stitched ID holder with coiled lanyard, and minimalist wooden phone stand.',
-    image: '/images/executive-gift-sets/corporate-welcome-onboarding-kit.jpg',
+    image: '/images/executive-gift-sets/corporate-welcome-onboarding-kit.webp',
     alt: 'Open warm beige linen book-style magnetic-flap corporate onboarding gift box on cream travertine, featuring a muted sage-green ribbon pull tab, blank recessed sage-bordered inner branding frame, and blank ivory cotton welcome card held by a sage ribbon loop; right-hand die-cut beige molded tray holds an ivory linen A5 journal with sage elastic band, matte sage-green insulated stainless-steel tumbler, matching sage and silver pen, beige stitched leatherette vertical ID holder with coiled sage lanyard, and light-wood minimalist phone stand block',
     details: [
       {
@@ -96,7 +96,7 @@ export const EXECUTIVE_GIFT_SETS_ITEMS: ExecutiveGiftSetProduct[] = [
       'Walnut and burgundy client hamper with geometric laser-cut lid, combining gourmet treats and executive stationery.',
     description:
       'Built for valued clients, strategic partners, and festive corporate gifting, this deeper walnut-finished hamper balances executive utility with warm hospitality. Its separate lift-off lid features an inlaid antique champagne-gold geometric laser-cut lattice panel, paired with a blank acrylic front branding plaque. Inside the ivory-champagne linen-velvet four-compartment base rest two glass jars of almonds and pistachios, a ribbon-tied burgundy chocolate box, pocket notebook with brass pen, walnut-and-brass card holder, and appreciation card.',
-    image: '/images/executive-gift-sets/heritage-client-appreciation-hamper.jpg',
+    image: '/images/executive-gift-sets/heritage-client-appreciation-hamper.webp',
     alt: 'Open deep rectangular walnut hardwood corporate client appreciation hamper on cream travertine with its separate lift-off walnut lid propped upright behind showing an inlaid antique champagne-gold geometric laser-cut lattice panel, blank gold-rimmed clear acrylic front plaque, and warm ivory-champagne linen-velvet four-compartment interior holding two unlabeled clear glass jars with brushed-brass lids containing whole almonds and in-shell pistachios, a matte burgundy chocolate box tied with champagne-gold satin ribbon, a burgundy stitched leatherette pocket notebook with champagne-gold rollerball pen, a walnut-and-brass card holder, and a blank ivory cotton appreciation card with burgundy border',
     details: [
       {
@@ -132,7 +132,7 @@ export const EXECUTIVE_GIFT_SETS_ITEMS: ExecutiveGiftSetProduct[] = [
       'Extra-large emerald and obsidian keepsake chest crafted for CEOs, directors, and VIP business gifting.',
     description:
       'Our most commanding corporate presentation piece, this extra-large hinged keepsake chest pairs deep forest emerald-green matte lacquer with matte obsidian-black framing and restrained brushed champagne-gold hardware. Its dual rear hinges, black ribbon stays, front clasp, and blank smoked-acrylic identity panel open to a dark charcoal-obsidian velvet interior housing a hardbound emerald executive notebook, matte black insulated flask, executive pen, smoked-glass gourmet nut jar, bevelled desk paperweight, and appreciation card.',
-    image: '/images/executive-gift-sets/prestige-leadership-gift-chest.jpg',
+    image: '/images/executive-gift-sets/prestige-leadership-gift-chest.webp',
     alt: 'Extra-large open deep forest emerald-green matte MDF corporate leadership gift chest with matte obsidian-black bevelled framing on cream travertine, hinged lid propped open on brushed champagne-gold hinges with black satin ribbon stays, front clasp, and blank smoked-black acrylic nameplate trimmed in champagne gold; dark charcoal-obsidian velvet multi-compartment interior holds an emerald hardbound executive notebook with black elastic strap, matte black stainless-steel insulated flask with champagne-gold collar, matte black and gold executive pen, smoked glass jar of whole almonds and cashews with brushed-gold lid, matte black geometric desk paperweight with champagne-gold bevel, and blank ivory cotton appreciation card with dark charcoal border',
     details: [
       {

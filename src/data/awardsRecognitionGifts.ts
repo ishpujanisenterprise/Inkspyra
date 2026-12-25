@@ -33,7 +33,7 @@ export const AWARDS_ITEMS: AwardProduct[] = [
       'Broad clear engraving canvas ideal for frosted-white logos and citations',
       'Freestanding presentation suited to boardroom shelves and award stages',
     ],
-    image: '/images/awards-recognition-gifts/sapphire-faceted-excellence-trophy.png',
+    image: '/images/awards-recognition-gifts/sapphire-faceted-excellence-trophy.webp',
     alt: 'Freestanding asymmetric clear acrylic or optical crystal-style corporate excellence trophy on a dark wood table, featuring a peaked chamfered body fused with a faceted sapphire-blue side prism above a stepped blue-and-clear two-tier base, with frosted-white sample engraving reading EXCELLENCE AWARD, ACHIEVEMENT 2026, and Presented in Recognition of Outstanding Leadership and Corporate Excellence beneath a geometric crest',
     details: [
       {
@@ -80,7 +80,7 @@ export const AWARDS_ITEMS: AwardProduct[] = [
       'Riveted brushed-silver front nameplate dedicated to crisp engraved titles',
       'Distinctive visual option for years-of-service tiers and growth milestones',
     ],
-    image: '/images/awards-recognition-gifts/emerald-layered-milestone-trophy.png',
+    image: '/images/awards-recognition-gifts/emerald-layered-milestone-trophy.webp',
     alt: 'Sculptural corporate milestone trophy on a light stone plinth, built from intersecting staggered angular planes of translucent emerald-green and crystal-clear acrylic or glass rising to asymmetric peaks, mounted on a bevelled gloss-black stepped base featuring a riveted brushed-silver front nameplate displaying sample text CORPORATE MILESTONE and YEARS OF EXCELLENCE',
     details: [
       {
@@ -127,7 +127,7 @@ export const AWARDS_ITEMS: AwardProduct[] = [
       'Fine etched corner-scroll border and four rounded domed metallic corner pins',
       'Refined horizontal landscape format tailored for formal written citations',
     ],
-    image: '/images/awards-recognition-gifts/walnut-heritage-appreciation-plaque.png',
+    image: '/images/awards-recognition-gifts/walnut-heritage-appreciation-plaque.webp',
     alt: 'Horizontal walnut wood-finish tabletop corporate appreciation plaque seated in a matching bevelled grooved wooden stand on a warm wood desk, featuring a wide brushed satin silver-champagne metallic plate framed by a delicate etched corner-scroll border and secured with four rounded metallic corner pins, displaying sample inscription IN APPRECIATION, EXCELLENCE & DEDICATION, and leadership recognition text above a signature line',
     details: [
       {

@@ -1,0 +1,643 @@
+/* ==========================================================================
+   INKSPYRA INDUSTRIES — UNIFIED COLLECTION VIEW (Listing & Detail)
+   Replaces 8 duplicated *View.css stylesheets (~4,297 lines -> ~430 lines)
+   Palette: Warm Alabaster (#FBF9F5) · Ink Navy (#0F274A) · Heritage Wine (#760D20)
+   ========================================================================== */
+
+.colv-page {
+  --colv-bg: #FBF9F5;
+  --colv-surface: #F3EDE3;
+  --colv-navy: #0F274A;
+  --colv-wine: #760D20;
+  --colv-ink: #1B2430;
+  --colv-body: #52555A;
+  --colv-muted: #787167;
+  --colv-line: rgba(15, 39, 74, 0.11);
+  --colv-serif: var(--font-serif, 'Playfair Display', Georgia, serif);
+  --colv-sans: var(--font-heading, 'Plus Jakarta Sans', sans-serif);
+  --colv-body-font: var(--font-body, 'Inter', sans-serif);
+  --colv-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  background-color: var(--colv-bg);
+  color: var(--colv-ink);
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
+  font-family: var(--colv-body-font);
+  -webkit-font-smoothing: antialiased;
+}
+
+.colv-container {
+  width: 100%;
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 0 clamp(1rem, 4vw, 3rem);
+  box-sizing: border-box;
+}
+
+.colv-page a:focus-visible,
+.colv-page button:focus-visible {
+  outline: 2px solid var(--colv-wine);
+  outline-offset: 3px;
+}
+
+/* ==========================================================================
+   TOP BAR — CLEAN BREADCRUMBS & BACK LINK
+   ========================================================================== */
+.colv-topbar {
+  border-bottom: 1px solid var(--colv-line);
+  background-color: var(--colv-bg);
+}
+
+.colv-topbar-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding-top: 0.85rem;
+  padding-bottom: 0.85rem;
+}
+
+.colv-breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.28rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-family: var(--colv-sans);
+  font-size: 0.72rem;
+  letter-spacing: 0.025em;
+  color: var(--colv-muted);
+}
+
+.colv-breadcrumbs a {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.colv-breadcrumbs a:hover {
+  color: var(--colv-wine);
+}
+
+.colv-crumb-sep {
+  display: flex;
+  align-items: center;
+  opacity: 0.5;
+}
+
+.colv-crumb-current {
+  color: var(--colv-navy);
+  font-weight: 600;
+}
+
+.colv-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 36px;
+  font-family: var(--colv-sans);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--colv-wine);
+  text-decoration: none;
+  width: fit-content;
+  transition: gap 0.22s var(--colv-ease), opacity 0.2s ease;
+}
+
+.colv-back-link:hover {
+  gap: 0.6rem;
+  opacity: 0.85;
+}
+
+/* ==========================================================================
+   LISTING VIEW — MINIMAL HEADER + BALANCED RESPONSIVE PRODUCT GRID
+   ========================================================================== */
+.colv-listing-section {
+  padding: clamp(1.5rem, 3.6vw, 2.75rem) 0 clamp(3.25rem, 6vw, 5.25rem) 0;
+}
+
+.colv-header {
+  margin-bottom: clamp(1.4rem, 3vw, 2.25rem);
+  padding-bottom: 1.05rem;
+  border-bottom: 1px solid var(--colv-line);
+}
+
+.colv-title {
+  font-family: var(--colv-serif);
+  font-size: clamp(1.65rem, 5.2vw, 2.65rem);
+  font-weight: 500;
+  line-height: 1.14;
+  letter-spacing: -0.025em;
+  color: var(--colv-navy);
+  margin: 0 0 0.45rem 0;
+  overflow-wrap: break-word;
+}
+
+.colv-subtitle {
+  font-family: var(--colv-body-font);
+  font-size: clamp(0.88rem, 1.35vw, 0.96rem);
+  line-height: 1.5;
+  color: var(--colv-body);
+  margin: 0;
+  max-width: 64ch;
+}
+
+.colv-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.85rem;
+}
+
+.colv-card {
+  display: flex;
+  min-width: 0;
+}
+
+.colv-card-link {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  text-decoration: none;
+  color: inherit;
+  min-width: 0;
+}
+
+.colv-card-media {
+  width: 100%;
+  aspect-ratio: var(--colv-aspect, 1 / 1);
+  overflow: hidden;
+  border-radius: 2px;
+  background-color: var(--colv-surface);
+  border: 1px solid rgba(15, 39, 74, 0.06);
+}
+
+.colv-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  transition: transform 0.72s var(--colv-ease);
+}
+
+.colv-card-link:hover .colv-card-media img {
+  transform: scale(1.035);
+}
+
+.colv-card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  padding-top: 0.85rem;
+  gap: 0.34rem;
+}
+
+.colv-card-title {
+  font-family: var(--colv-serif);
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.28;
+  letter-spacing: -0.01em;
+  color: var(--colv-navy);
+  margin: 0;
+  transition: color 0.2s ease;
+}
+
+.colv-card-link:hover .colv-card-title {
+  color: var(--colv-wine);
+}
+
+.colv-card-meta {
+  font-family: var(--colv-sans);
+  font-size: 0.69rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.38;
+  color: var(--colv-muted);
+  margin: 0;
+}
+
+.colv-card-desc {
+  font-family: var(--colv-body-font);
+  font-size: 0.83rem;
+  line-height: 1.48;
+  color: var(--colv-body);
+  margin: 0;
+}
+
+.colv-card-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: auto;
+  padding-top: 0.65rem;
+  min-height: 36px;
+  font-family: var(--colv-sans);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--colv-wine);
+  transition: gap 0.22s var(--colv-ease), color 0.2s ease;
+}
+
+.colv-card-link:hover .colv-card-cta {
+  gap: 0.6rem;
+}
+
+/* ==========================================================================
+   PRODUCT DETAIL VIEW
+   ========================================================================== */
+.colv-detail-section {
+  padding: clamp(1.5rem, 3.8vw, 3.25rem) 0 clamp(3.25rem, 6vw, 5.5rem) 0;
+}
+
+.colv-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(1.65rem, 4vw, 4rem);
+  align-items: start;
+}
+
+.colv-detail-media {
+  width: 100%;
+  min-width: 0;
+}
+
+.colv-detail-img-btn {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: var(--colv-aspect, 1 / 1);
+  padding: 0;
+  border: 1px solid rgba(15, 39, 74, 0.08);
+  border-radius: 2px;
+  overflow: hidden;
+  background-color: var(--colv-surface);
+  cursor: zoom-in;
+}
+
+.colv-detail-img-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  transition: transform 0.7s var(--colv-ease);
+}
+
+.colv-detail-img-btn:hover img {
+  transform: scale(1.025);
+}
+
+.colv-zoom-badge {
+  position: absolute;
+  right: 0.85rem;
+  bottom: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.75rem;
+  background-color: rgba(251, 249, 245, 0.94);
+  color: var(--colv-navy);
+  font-family: var(--colv-sans);
+  font-size: 0.69rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-radius: 2px;
+  border: 1px solid rgba(15, 39, 74, 0.14);
+}
+
+.colv-detail-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+}
+
+.colv-detail-thumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.4rem 0.85rem 0.4rem 0.4rem;
+  background: #FFFFFF;
+  border: 1px solid var(--colv-line);
+  border-radius: 2px;
+  cursor: pointer;
+  min-height: 48px;
+  font-family: var(--colv-sans);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--colv-navy);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.colv-detail-thumb:hover,
+.colv-detail-thumb.is-active {
+  border-color: var(--colv-wine);
+  background-color: rgba(118, 13, 32, 0.04);
+}
+
+.colv-detail-thumb-img {
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: 2px;
+  flex-shrink: 0;
+  background-color: var(--colv-surface);
+}
+
+.colv-detail-thumb-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.colv-detail-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.colv-detail-category {
+  font-family: var(--colv-sans);
+  font-size: 0.69rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--colv-wine);
+  margin: 0 0 0.55rem 0;
+}
+
+.colv-detail-title {
+  font-family: var(--colv-serif);
+  font-size: clamp(1.7rem, 5vw, 2.75rem);
+  font-weight: 500;
+  line-height: 1.14;
+  letter-spacing: -0.025em;
+  color: var(--colv-navy);
+  margin: 0 0 0.65rem 0;
+  overflow-wrap: break-word;
+}
+
+.colv-detail-intro {
+  font-family: var(--colv-serif);
+  font-size: 1.03rem;
+  font-style: italic;
+  line-height: 1.5;
+  color: var(--colv-navy);
+  opacity: 0.88;
+  margin: 0 0 0.9rem 0;
+  max-width: 48ch;
+}
+
+.colv-detail-desc {
+  font-family: var(--colv-body-font);
+  font-size: 0.94rem;
+  line-height: 1.65;
+  color: var(--colv-body);
+  margin: 0 0 1.4rem 0;
+  max-width: 54ch;
+}
+
+.colv-highlights {
+  margin: 0 0 1.5rem 0;
+  padding-left: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  color: var(--colv-ink);
+  font-family: var(--colv-body-font);
+  font-size: 0.88rem;
+  line-height: 1.48;
+  max-width: 54ch;
+}
+
+.colv-highlights li::marker {
+  color: var(--colv-wine);
+}
+
+.colv-detail-specs {
+  width: 100%;
+  margin: 0 0 1.85rem 0;
+  border-top: 1px solid var(--colv-line);
+}
+
+.colv-spec-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.25rem 1.25rem;
+  padding: 0.78rem 0;
+  border-bottom: 1px solid var(--colv-line);
+  align-items: baseline;
+}
+
+.colv-spec-row dt {
+  font-family: var(--colv-sans);
+  font-size: 0.69rem;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--colv-muted);
+}
+
+.colv-spec-row dd {
+  margin: 0;
+  font-family: var(--colv-body-font);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--colv-ink);
+}
+
+.colv-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem 1.15rem;
+  width: 100%;
+  margin-bottom: 1.1rem;
+}
+
+.colv-btn-primary,
+.colv-btn-whatsapp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 46px;
+  font-family: var(--colv-sans);
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 0.88rem 1.55rem;
+  border-radius: 2px;
+  width: 100%;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.24s var(--colv-ease), border-color 0.24s var(--colv-ease), color 0.22s ease, transform 0.24s var(--colv-ease);
+}
+
+.colv-btn-primary {
+  background-color: var(--colv-navy);
+  color: #FBF9F5;
+  border: 1px solid var(--colv-navy);
+}
+
+.colv-btn-primary:hover {
+  background-color: var(--colv-wine);
+  border-color: var(--colv-wine);
+  transform: translateY(-1px);
+}
+
+.colv-btn-whatsapp {
+  background-color: transparent;
+  color: var(--colv-navy);
+  border: 1px solid rgba(15, 39, 74, 0.26);
+}
+
+.colv-btn-whatsapp:hover {
+  border-color: var(--colv-wine);
+  color: var(--colv-wine);
+  background-color: rgba(118, 13, 32, 0.03);
+}
+
+.colv-detail-note {
+  font-family: var(--colv-body-font);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--colv-muted);
+  margin: 0;
+  max-width: 48ch;
+}
+
+/* ==========================================================================
+   RESPONSIVE BREAKPOINTS (Balanced cards across 320px .. 1920px)
+   ========================================================================== */
+@media (min-width: 420px) {
+  .colv-spec-row {
+    grid-template-columns: minmax(115px, 34%) 1fr;
+    gap: 0.75rem 1.25rem;
+  }
+}
+
+@media (min-width: 430px) {
+  .colv-grid.is-cols-four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.65rem 1rem;
+  }
+}
+
+@media (min-width: 640px) {
+  .colv-topbar-inner {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .colv-grid.is-cols-four,
+  .colv-grid.is-cols-five {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.1rem 1.5rem;
+  }
+
+  .colv-grid.is-cols-five .colv-card:last-child {
+    grid-column: 1 / -1;
+    max-width: 520px;
+    justify-self: center;
+    width: 100%;
+  }
+
+  .colv-btn-primary,
+  .colv-btn-whatsapp {
+    width: auto;
+  }
+}
+
+@media (min-width: 768px) {
+  .colv-grid.is-cols-three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.85rem 1.35rem;
+  }
+
+  .colv-card-title {
+    font-size: 1.06rem;
+  }
+
+  .colv-card-desc {
+    font-size: 0.82rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .colv-grid.is-cols-three {
+    gap: 2.15rem 1.85rem;
+  }
+
+  .colv-grid.is-cols-three .colv-card-title {
+    font-size: 1.15rem;
+  }
+
+  .colv-grid.is-cols-three .colv-card-desc {
+    font-size: 0.86rem;
+  }
+
+  .colv-grid.is-cols-four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.75rem 1.5rem;
+  }
+
+  /* 5-item grid: clean balanced 3-on-top + 2-centered-below below 1360px, 5-across on wide desktops */
+  .colv-grid.is-cols-five {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 2rem 1.5rem;
+  }
+
+  .colv-grid.is-cols-five .colv-card {
+    grid-column: span 2;
+    max-width: none;
+  }
+
+  .colv-grid.is-cols-five .colv-card:nth-child(4) {
+    grid-column: 2 / span 2;
+  }
+
+  .colv-grid.is-cols-five .colv-card:nth-child(5) {
+    grid-column: 4 / span 2;
+    max-width: none;
+    justify-self: stretch;
+  }
+
+  .colv-detail-grid {
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+    align-items: center;
+  }
+
+  .colv-detail-grid.is-align-start {
+    align-items: start;
+  }
+
+  .colv-detail-info {
+    padding-left: clamp(0rem, 1.5vw, 1.5rem);
+  }
+}
+
+@media (min-width: 1360px) {
+  .colv-grid.is-cols-five {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1.75rem 1.35rem;
+  }
+
+  .colv-grid.is-cols-five .colv-card,
+  .colv-grid.is-cols-five .colv-card:nth-child(4),
+  .colv-grid.is-cols-five .colv-card:nth-child(5) {
+    grid-column: auto;
+  }
+}

@@ -7,23 +7,26 @@ import {
   type CatalogProduct,
 } from './catalogData';
 import { Footer } from '../Footer';
-import { getProductUrl } from '../../data/productShowcases';
+import { getProductUrl } from '../../utils/catalogRoutes';
+import { buildProductWhatsAppUrl } from '../../utils/inquiryWhatsApp';
 import './CatalogPage.css';
 
 interface CatalogPageProps {
-  initialCategory?: string;
+  routeSearch?: string;
   onOpenQuote: (productOrCategory?: string) => void;
   onNavigate: (path: string, hash?: string) => void;
   onOpenPrivacy: () => void;
   onOpenTerms: () => void;
+  onPrefetchRoute?: (path: string) => void;
 }
 
 export const CatalogPage: React.FC<CatalogPageProps> = ({
-  initialCategory,
+  routeSearch,
   onOpenQuote,
   onNavigate,
   onOpenPrivacy,
   onOpenTerms,
+  onPrefetchRoute,
 }) => {
   const [activeCategoryId, setActiveCategoryId] = useState<string>(() => {
     if (typeof window !== 'undefined') {
@@ -33,9 +36,6 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
         return queryCat;
       }
     }
-    if (initialCategory && CATALOG_CATEGORIES.some((c) => c.id === initialCategory)) {
-      return initialCategory;
-    }
     return 'luxury-wedding';
   });
 
@@ -44,6 +44,15 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   const lookbookRef = useRef<HTMLElement>(null);
   const tabRailRef = useRef<HTMLDivElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
+  const transitionTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (transitionTimerRef.current !== null) {
+        window.clearTimeout(transitionTimerRef.current);
+      }
+    };
+  }, []);
 
   // Sync active category with browser back/forward and query changes
   useEffect(() => {
@@ -60,6 +69,18 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
     window.addEventListener('popstate', handleUrlChange);
     return () => window.removeEventListener('popstate', handleUrlChange);
   }, []);
+
+  // Sync when App navigates within /catalog?category=... without dispatching synthetic popstate
+  useEffect(() => {
+    if (routeSearch === undefined) return;
+    const params = new URLSearchParams(routeSearch);
+    const queryCat = params.get('category');
+    if (queryCat && CATALOG_CATEGORIES.some((c) => c.id === queryCat)) {
+      setActiveCategoryId(queryCat);
+    } else if (!queryCat) {
+      setActiveCategoryId('luxury-wedding');
+    }
+  }, [routeSearch]);
 
   // Update document title dynamically
   useEffect(() => {
@@ -88,29 +109,17 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
     });
   }, [activeCategoryId]);
 
-  // Subtle reveal observer for editorial bands
+  // Reveal observer — pure IntersectionObserver (zero scroll-linked getBoundingClientRect loops)
   useEffect(() => {
     const root = pageRef.current;
     if (!root) return;
 
     const targets = root.querySelectorAll<HTMLElement>('[data-reveal]');
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    if (prefersReduced || typeof IntersectionObserver === 'undefined') {
+    if (typeof IntersectionObserver === 'undefined') {
       targets.forEach((el) => el.classList.add('is-revealed'));
       return;
     }
-
-    const revealVisibleOrPassed = () => {
-      targets.forEach((el) => {
-        const rect = el.getBoundingClientRect();
-        if (rect.top < window.innerHeight * 0.98) {
-          el.classList.add('is-revealed');
-        }
-      });
-    };
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -121,15 +130,25 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
           }
         });
       },
-      { threshold: 0.04, rootMargin: '0px 0px -10px 0px' }
+      { threshold: 0.04, rootMargin: '0px 0px 40px 0px' }
     );
 
     targets.forEach((el) => observer.observe(el));
-    revealVisibleOrPassed();
-    window.addEventListener('scroll', revealVisibleOrPassed, { passive: true });
+
+    // One-time initial viewport check for elements already at or above scroll position
+    const rafId = window.requestAnimationFrame(() => {
+      const limit = window.innerHeight * 0.98;
+      targets.forEach((el) => {
+        if (!el.classList.contains('is-revealed') && el.getBoundingClientRect().top < limit) {
+          el.classList.add('is-revealed');
+          observer.unobserve(el);
+        }
+      });
+    });
+
     return () => {
+      window.cancelAnimationFrame(rafId);
       observer.disconnect();
-      window.removeEventListener('scroll', revealVisibleOrPassed);
     };
   }, []);
 
@@ -146,8 +165,12 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
       const newUrl = `/catalog?category=${categoryId}`;
       window.history.pushState({ category: categoryId }, '', newUrl);
 
-      window.setTimeout(() => {
+      if (transitionTimerRef.current !== null) {
+        window.clearTimeout(transitionTimerRef.current);
+      }
+      transitionTimerRef.current = window.setTimeout(() => {
         setIsTransitioning(false);
+        transitionTimerRef.current = null;
       }, 240);
     }
 
@@ -262,7 +285,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
               >
                 <span className="sr-hero-plate-frame is-lead">
                   <img
-                    src="/images/catalog-hero-atelier-ensemble.jpg"
+                    src="/images/catalog-hero-atelier-ensemble.webp"
                     alt="Open deep ink-navy linen rigid presentation box with single magnetic flap, satin champagne-gold foil pinstripe border, and empty velvet cavities beside an ivory ribboned box and clear cast acrylic slab on travertine"
                     width={1248}
                     height={832}
@@ -287,7 +310,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
               >
                 <span className="sr-hero-plate-frame is-side">
                   <img
-                    src="/images/catalog-hero-wedding-mdf-craft.jpg"
+                    src="/images/catalog-hero-wedding-mdf-craft.webp"
                     alt="Open warm-ivory matte-lacquer MDF wedding keepsake box with precision laser-cut geometric fretwork lid, burgundy velvet lining, blank cotton deckle-edge cards tied in champagne silk, and matching octagonal favor box"
                     width={1152}
                     height={864}
@@ -311,7 +334,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
               >
                 <span className="sr-hero-plate-frame is-side">
                   <img
-                    src="/images/catalog-hero-acrylic-display-plinth.jpg"
+                    src="/images/catalog-hero-acrylic-display-plinth.webp"
                     alt="Illuminated satin-ice frosted cast-acrylic display plinth with brushed brass collar and deep navy base topped with clear and champagne-smoke beveled cast acrylic risers and a matte ivory ceramic sphere"
                     width={1152}
                     height={864}
@@ -505,6 +528,8 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                     className={`showroom-plate ${isEditorialWide ? 'showroom-plate-wide' : ''}`}
                     style={{ animationDelay: `${idx * 55}ms` }}
                     onClick={(e) => handleProductClick(e, product)}
+                    onMouseEnter={() => onPrefetchRoute?.(productUrl)}
+                    onFocus={() => onPrefetchRoute?.(productUrl)}
                     aria-label={`View ${product.title} showcase and gallery`}
                   >
                     <div className="showroom-plate-media">
@@ -513,7 +538,8 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                         alt={product.alt}
                         width={1200}
                         height={896}
-                        loading={idx < 3 ? 'eager' : 'lazy'}
+                        loading="lazy"
+                        decoding="async"
                       />
                     </div>
 
@@ -577,6 +603,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
             width={1200}
             height={896}
             loading="lazy"
+            decoding="async"
           />
         </div>
         <div className="lookbook-spread-copy">
@@ -607,6 +634,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
               width={1200}
               height={896}
               loading="lazy"
+              decoding="async"
             />
           </div>
           <div className="lookbook-diptych-copy">
@@ -634,6 +662,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
               width={1200}
               height={896}
               loading="lazy"
+              decoding="async"
             />
           </div>
           <div className="lookbook-diptych-copy">
@@ -664,6 +693,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
             width={1200}
             height={896}
             loading="lazy"
+            decoding="async"
           />
         </div>
         <div className="lookbook-spread-copy">
@@ -694,6 +724,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
               width={1200}
               height={896}
               loading="lazy"
+              decoding="async"
             />
           </div>
           <div className="lookbook-diptych-copy">
@@ -721,6 +752,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
               width={1200}
               height={896}
               loading="lazy"
+              decoding="async"
             />
           </div>
           <div className="lookbook-diptych-copy">
@@ -751,6 +783,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
             width={1200}
             height={896}
             loading="lazy"
+            decoding="async"
           />
         </div>
         <div className="lookbook-finale-copy">
@@ -815,6 +848,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                   width={1200}
                   height={896}
                   loading="lazy"
+                  decoding="async"
                 />
               </div>
               <figcaption className="showroom-craft-caption">
@@ -858,7 +892,14 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
             <ArrowRight size={16} strokeWidth={1.8} />
           </button>
           <a
-            href="https://wa.me/919058885998"
+            href={buildProductWhatsAppUrl({
+              productName: `${activeCategory.name} Collection`,
+              categoryName: activeCategory.name,
+              productUrl:
+                typeof window !== 'undefined'
+                  ? `${window.location.origin}/catalog?category=${activeCategory.id}`
+                  : undefined,
+            })}
             target="_blank"
             rel="noopener noreferrer"
             className="showroom-link-light"

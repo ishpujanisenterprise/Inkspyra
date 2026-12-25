@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { Suspense, useState, useEffect, useRef } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -7,24 +7,26 @@ import {
   Maximize2,
 } from 'lucide-react';
 import {
+  getProductShowcase,
   getRelatedProductShowcases,
   getProductUrl,
   type ProductShowcase,
 } from '../../data/productShowcases';
+import { buildProductWhatsAppUrl } from '../../utils/inquiryWhatsApp';
+import { BUSINESS_WEBSITE_URL } from '../../utils/businessConstants';
+import { getDedicatedCollectionConfig } from './collectionConfigs';
 import { ProductLightbox } from './ProductLightbox';
-import { WeddingInvitationBoxesView } from './WeddingInvitationBoxesView';
-import { WeddingHampersView } from './WeddingHampersView';
-import { CeremonialTraysView } from './CeremonialTraysView';
-import { EventDecorView } from './EventDecorView';
-import { ReturnGiftPackagingView } from './ReturnGiftPackagingView';
-import { ExecutiveGiftSetsView } from './ExecutiveGiftSetsView';
-import { PersonalisedDeskAccessoriesView } from './PersonalisedDeskAccessoriesView';
-import { AwardsRecognitionView } from './AwardsRecognitionView';
 import { Footer } from '../Footer';
 import './ProductShowcasePage.css';
 
+const CollectionView = React.lazy(() =>
+  import('./CollectionView').then((mod) => ({ default: mod.CollectionView }))
+);
+
 interface ProductShowcasePageProps {
-  product: ProductShowcase;
+  product?: ProductShowcase;
+  categoryId?: string;
+  productSlug?: string;
   onOpenQuote: (productOrCategory?: string) => void;
   onNavigate: (path: string, hash?: string) => void;
   onOpenPrivacy: () => void;
@@ -32,74 +34,46 @@ interface ProductShowcasePageProps {
 }
 
 export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
-  product,
+  product: productProp,
+  categoryId,
+  productSlug,
   onOpenQuote,
   onNavigate,
   onOpenPrivacy,
   onOpenTerms,
 }) => {
+  const product =
+    productProp ??
+    (categoryId && productSlug ? getProductShowcase(categoryId, productSlug) : null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const pageRef = useRef<HTMLDivElement>(null);
   const gallerySectionRef = useRef<HTMLElement>(null);
 
-  const isWeddingInvitationBoxes =
-    product.categoryId === 'luxury-wedding' && product.slug === 'wedding-invitation-boxes';
-  const isWeddingHampers =
-    product.categoryId === 'luxury-wedding' && product.slug === 'wedding-hampers';
-  const isCeremonialTrays =
-    product.categoryId === 'luxury-wedding' && product.slug === 'ceremonial-trays-platters';
-  const isEventDecor =
-    product.categoryId === 'luxury-wedding' && product.slug === 'event-decor-table-elements';
-  const isReturnGiftPackaging =
-    product.categoryId === 'luxury-wedding' && product.slug === 'return-gift-packaging';
-  const isExecutiveGiftSets =
-    product.categoryId === 'corporate-gifting' && product.slug === 'executive-gift-sets';
-  const isPersonalisedDeskAccessories =
-    product.categoryId === 'corporate-gifting' && product.slug === 'personalised-desk-accessories';
-  const isAwardsRecognition =
-    product.categoryId === 'corporate-gifting' && product.slug === 'awards-recognition-gifts';
-  const isDedicatedCollection =
-    isWeddingInvitationBoxes ||
-    isWeddingHampers ||
-    isCeremonialTrays ||
-    isEventDecor ||
-    isReturnGiftPackaging ||
-    isExecutiveGiftSets ||
-    isPersonalisedDeskAccessories ||
-    isAwardsRecognition;
+  const dedicatedConfig = product
+    ? getDedicatedCollectionConfig(product.categoryId, product.slug)
+    : null;
+  const isDedicatedCollection = Boolean(dedicatedConfig);
 
-  const related = getRelatedProductShowcases(product, 3);
+  const related = product ? getRelatedProductShowcases(product, 3) : [];
 
-  // Sync document title & reset lightbox on product change
+  // Sync existing title & reset lightbox on product change
   useEffect(() => {
-    if (isDedicatedCollection) return;
+    if (!product || isDedicatedCollection) return;
     document.title = `${product.name} — ${product.categoryName} | INKSPYRA INDUSTRIES`;
     setLightboxIndex(null);
   }, [product, isDedicatedCollection]);
 
-  // Subtle editorial scroll reveals (safe against anchor jumps)
+  // Pure IntersectionObserver scroll reveals — zero scroll-linked getBoundingClientRect loops
   useEffect(() => {
-    if (isDedicatedCollection) return;
+    if (!product || isDedicatedCollection) return;
     const root = pageRef.current;
     if (!root) return;
 
     const targets = root.querySelectorAll<HTMLElement>('[data-ps-reveal]');
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (prefersReduced || typeof IntersectionObserver === 'undefined') {
+    if (typeof IntersectionObserver === 'undefined') {
       targets.forEach((el) => el.classList.add('is-revealed'));
       return;
     }
-
-    const revealVisibleOrPassed = () => {
-      targets.forEach((el) => {
-        if (el.getBoundingClientRect().top < window.innerHeight * 0.98) {
-          el.classList.add('is-revealed');
-        }
-      });
-    };
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -110,103 +84,42 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
           }
         });
       },
-      { threshold: 0.04, rootMargin: '0px 0px -10px 0px' }
+      { threshold: 0.04, rootMargin: '0px 0px 40px 0px' }
     );
 
     targets.forEach((el) => observer.observe(el));
-    revealVisibleOrPassed();
-    window.addEventListener('scroll', revealVisibleOrPassed, { passive: true });
+
+    const rafId = window.requestAnimationFrame(() => {
+      const limit = window.innerHeight * 0.98;
+      targets.forEach((el) => {
+        if (!el.classList.contains('is-revealed') && el.getBoundingClientRect().top < limit) {
+          el.classList.add('is-revealed');
+          observer.unobserve(el);
+        }
+      });
+    });
+
     return () => {
+      window.cancelAnimationFrame(rafId);
       observer.disconnect();
-      window.removeEventListener('scroll', revealVisibleOrPassed);
     };
-  }, [product.slug, isDedicatedCollection]);
+  }, [product?.slug, isDedicatedCollection]);
 
-  if (isWeddingInvitationBoxes) {
-    return (
-      <WeddingInvitationBoxesView
-        onOpenQuote={onOpenQuote}
-        onNavigate={onNavigate}
-        onOpenPrivacy={onOpenPrivacy}
-        onOpenTerms={onOpenTerms}
-      />
-    );
+  if (!product) {
+    return null;
   }
 
-  if (isWeddingHampers) {
+  if (dedicatedConfig) {
     return (
-      <WeddingHampersView
-        onOpenQuote={onOpenQuote}
-        onNavigate={onNavigate}
-        onOpenPrivacy={onOpenPrivacy}
-        onOpenTerms={onOpenTerms}
-      />
-    );
-  }
-
-  if (isCeremonialTrays) {
-    return (
-      <CeremonialTraysView
-        onOpenQuote={onOpenQuote}
-        onNavigate={onNavigate}
-        onOpenPrivacy={onOpenPrivacy}
-        onOpenTerms={onOpenTerms}
-      />
-    );
-  }
-
-  if (isEventDecor) {
-    return (
-      <EventDecorView
-        onOpenQuote={onOpenQuote}
-        onNavigate={onNavigate}
-        onOpenPrivacy={onOpenPrivacy}
-        onOpenTerms={onOpenTerms}
-      />
-    );
-  }
-
-  if (isReturnGiftPackaging) {
-    return (
-      <ReturnGiftPackagingView
-        onOpenQuote={onOpenQuote}
-        onNavigate={onNavigate}
-        onOpenPrivacy={onOpenPrivacy}
-        onOpenTerms={onOpenTerms}
-      />
-    );
-  }
-
-  if (isExecutiveGiftSets) {
-    return (
-      <ExecutiveGiftSetsView
-        onOpenQuote={onOpenQuote}
-        onNavigate={onNavigate}
-        onOpenPrivacy={onOpenPrivacy}
-        onOpenTerms={onOpenTerms}
-      />
-    );
-  }
-
-  if (isPersonalisedDeskAccessories) {
-    return (
-      <PersonalisedDeskAccessoriesView
-        onOpenQuote={onOpenQuote}
-        onNavigate={onNavigate}
-        onOpenPrivacy={onOpenPrivacy}
-        onOpenTerms={onOpenTerms}
-      />
-    );
-  }
-
-  if (isAwardsRecognition) {
-    return (
-      <AwardsRecognitionView
-        onOpenQuote={onOpenQuote}
-        onNavigate={onNavigate}
-        onOpenPrivacy={onOpenPrivacy}
-        onOpenTerms={onOpenTerms}
-      />
+      <Suspense fallback={<div style={{ minHeight: '60vh', background: '#FBF9F5' }} />}>
+        <CollectionView
+          config={dedicatedConfig}
+          onOpenQuote={onOpenQuote}
+          onNavigate={onNavigate}
+          onOpenPrivacy={onOpenPrivacy}
+          onOpenTerms={onOpenTerms}
+        />
+      </Suspense>
     );
   }
 
@@ -405,7 +318,8 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
                     alt={img.alt}
                     width={1200}
                     height={896}
-                    loading={idx < 2 ? 'eager' : 'lazy'}
+                    loading="lazy"
+                    decoding="async"
                   />
                   <span className="ps-gallery-expand" aria-hidden="true">
                     <Maximize2 size={14} strokeWidth={1.75} />
@@ -598,7 +512,14 @@ export const ProductShowcasePage: React.FC<ProductShowcasePageProps> = ({
                 <ArrowRight size={16} strokeWidth={1.8} />
               </button>
               <a
-                href="https://wa.me/919058885998"
+                href={buildProductWhatsAppUrl({
+                  productName: product.name,
+                  categoryName: product.categoryName,
+                  productUrl:
+                    typeof window !== 'undefined' && window.location?.origin
+                      ? `${window.location.origin}${getProductUrl(product.categoryId, product.slug)}`
+                      : `${BUSINESS_WEBSITE_URL}${getProductUrl(product.categoryId, product.slug)}`,
+                })}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="ps-link-light"
