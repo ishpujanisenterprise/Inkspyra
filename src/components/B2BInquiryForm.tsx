@@ -1,26 +1,31 @@
-import React, { useRef, useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
-  ArrowRight,
   CheckCircle2,
-  AlertCircle,
   UploadCloud,
+  X,
+  ArrowRight,
   Shield,
   Check,
-  RefreshCw,
+  AlertCircle,
   MessageCircle,
   Mail,
-  X,
+  RefreshCw,
 } from 'lucide-react';
 import {
-  ALLOWED_INQUIRY_FILE_EXTENSIONS,
+  ALLOWED_INQUIRY_FILE_ACCEPT,
   BUSINESS_EMAIL_ADDRESS,
   BUSINESS_WHATSAPP_NUMBER_DISPLAY,
   MAX_INQUIRY_FILE_SIZE_BYTES,
   buildB2BWhatsAppFallbackMessage,
   buildB2BWhatsAppFallbackUrl,
   buildB2BWhatsAppUrl,
+  buildMailtoUrl,
+  containsForbiddenSvgOrHtmlPrefix,
   formatFileSize,
   isAllowedInquiryFileName,
+  isSvgLikeFileName,
+  isTodayOrFutureDate,
+  isValidCalendarDate,
 } from '../utils/inquiryWhatsApp';
 
 interface B2BInquiryFormProps {
@@ -45,7 +50,7 @@ interface FormDataState {
   quantity: string;
   deliveryDate: string;
   requirements: string;
-  website: string; // Honeypot field — must stay empty for real visitors
+  website: string; // Honeypot field (hidden from real users)
 }
 
 interface FormErrors {
@@ -100,6 +105,39 @@ const INITIAL_FORM_STATE: FormDataState = {
   website: '',
 };
 
+const EMAIL_REGEX =
+  /^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,24}$/;
+
+const STANDARD_CATEGORIES = [
+  'Luxury Wedding Boxes',
+  'Festive Packaging',
+  'Corporate Hampers',
+  'Acrylic Products',
+  'Signage & Displays',
+  'Custom MDF Products',
+  'Other / Custom Project',
+];
+
+function getTodayIST(): string {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+  } catch {
+    return '';
+  }
+}
+
+function makeIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `b2b-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
   initialCategory = '',
   variant = 'default',
@@ -126,15 +164,16 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
   const inFlightRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const successViewRef = useRef<HTMLDivElement>(null);
+  const formStartedAtRef = useRef<number>(Date.now());
+  const idemKeyRef = useRef<string>(makeIdempotencyKey());
+  const minDeliveryDate = getTodayIST();
 
-  // Synchronize initial category if passed from parent
   React.useEffect(() => {
     if (initialCategory) {
       setFormData((prev) => ({ ...prev, category: initialCategory }));
     }
   }, [initialCategory]);
 
-  // Ensure the success screen and Continue to WhatsApp button scroll into view on mobile & desktop
   React.useEffect(() => {
     if (submittedData && successViewRef.current) {
       successViewRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -153,14 +192,21 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
         return undefined;
       case 'workEmail':
         if (!value.trim()) return 'Work Email is required.';
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())) {
+        if (!EMAIL_REGEX.test(value.trim())) {
           return 'Please enter a valid email address.';
         }
         return undefined;
       case 'phone': {
-        if (!value.trim()) return 'Phone or WhatsApp number is required.';
-        const digits = value.replace(/\D/g, '').length;
-        if (!/^[\d\s+\-()]{7,18}$/.test(value.trim()) || digits < 7 || digits > 15) {
+        const trimmed = value.trim();
+        if (!trimmed) return 'Phone or WhatsApp number is required.';
+        const digits = trimmed.replace(/\D/g, '');
+        if (
+          !/^\+?[\d\s\-()]{7,24}$/.test(trimmed) ||
+          /[+\-()]{3,}/.test(trimmed) ||
+          digits.length < 7 ||
+          digits.length > 15 ||
+          /^(\d)\1+$/.test(digits)
+        ) {
           return 'Please enter a valid phone number (7–15 digits).';
         }
         return undefined;
@@ -172,8 +218,9 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
         if (!value) return 'Please select an estimated quantity.';
         return undefined;
       case 'deliveryDate':
-        if (value && !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-          return 'Please select a valid date.';
+        if (value) {
+          if (!isValidCalendarDate(value)) return 'Please select a valid calendar date.';
+          if (!isTodayOrFutureDate(value)) return 'Delivery date cannot be in the past.';
         }
         return undefined;
       default:
@@ -203,15 +250,25 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
     setErrors((prev) => ({ ...prev, [name]: error }));
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    if (isSvgLikeFileName(file.name) || file.type.toLowerCase().includes('svg')) {
+      setSelectedFile(null);
+      setErrors((prev) => ({
+        ...prev,
+        file: 'SVG files are not permitted for security reasons. Please upload PDF, PNG, JPG, WEBP, DOC, DOCX, AI, CDR, or DXF.',
+      }));
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
 
     if (!isAllowedInquiryFileName(file.name)) {
       setSelectedFile(null);
       setErrors((prev) => ({
         ...prev,
-        file: `Unsupported file type. Allowed: ${ALLOWED_INQUIRY_FILE_EXTENSIONS.join(', ')}.`,
+        file: 'Unsupported file type. Allowed: PDF, PNG, JPG, JPEG, WEBP, DOC, DOCX, AI, CDR, DXF (no SVG).',
       }));
       if (fileInputRef.current) fileInputRef.current.value = '';
       return;
@@ -226,7 +283,22 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
 
     if (file.size > MAX_INQUIRY_FILE_SIZE_BYTES) {
       setSelectedFile(null);
-      setErrors((prev) => ({ ...prev, file: 'File size exceeds the 10 MB limit.' }));
+      setErrors((prev) => ({
+        ...prev,
+        file: 'File size exceeds the 8 MB limit. Please compress or share a smaller file.',
+      }));
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
+
+    // Client-side SVG/HTML signature check (server repeats authoritative magic-byte check)
+    const isActiveMarkup = await containsForbiddenSvgOrHtmlPrefix(file);
+    if (isActiveMarkup) {
+      setSelectedFile(null);
+      setErrors((prev) => ({
+        ...prev,
+        file: 'This file contains disallowed SVG or HTML markup and cannot be uploaded.',
+      }));
       if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
@@ -261,9 +333,7 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
     fieldsToValidate.forEach((field) => {
       if (field === 'file') return;
       const error = validateField(field, formData[field]);
-      if (error) {
-        validationErrors[field] = error;
-      }
+      if (error) validationErrors[field] = error;
     });
 
     if (errors.file) {
@@ -283,13 +353,15 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       const firstErrorKey = Object.keys(validationErrors)[0];
-      const element = document.getElementById(`inquiry-${firstErrorKey}`);
-      if (element) element.focus();
+      document.getElementById(`inquiry-${firstErrorKey}`)?.focus();
       return;
     }
 
     inFlightRef.current = true;
     setIsSubmitting(true);
+
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 30_000);
 
     try {
       const payload = new FormData();
@@ -302,6 +374,8 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
       payload.append('deliveryDate', formData.deliveryDate);
       payload.append('requirements', formData.requirements.trim());
       payload.append('website', formData.website);
+      payload.append('formStartedAt', String(formStartedAtRef.current));
+      payload.append('idempotencyKey', idemKeyRef.current);
       payload.append('source', source);
 
       if (selectedFile) {
@@ -313,19 +387,15 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
         headers: {
           Accept: 'application/json',
         },
+        signal: controller.signal,
         body: payload,
       });
 
-      let result: ApiResponsePayload | null = null;
-      try {
-        result = (await response.json()) as ApiResponsePayload;
-      } catch {
-        result = null;
-      }
+      const result = (await response.json().catch(() => null)) as ApiResponsePayload | null;
 
       if (!response.ok || !result?.ok || !result.businessEmailAccepted || !result.referenceId) {
         if (result?.errors && Object.keys(result.errors).length > 0) {
-          setErrors((prev) => ({ ...prev, ...(result?.errors as FormErrors) }));
+          setErrors((prev) => ({ ...prev, ...(result.errors as FormErrors) }));
         }
         setSubmitError(
           result?.message ||
@@ -354,11 +424,15 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
         ...snapshotBase,
         whatsappUrl: buildB2BWhatsAppUrl(snapshotBase),
       });
-    } catch {
+    } catch (err) {
+      const isTimeout = err instanceof Error && err.name === 'AbortError';
       setSubmitError(
-        'A network error occurred while submitting your inquiry. Please check your connection and try again, or contact us directly via WhatsApp or email.'
+        isTimeout
+          ? 'The submission timed out. Please check your connection and try again, or contact us directly via WhatsApp or email.'
+          : 'A network error occurred while submitting your inquiry. Please check your connection and try again, or contact us directly via WhatsApp or email.'
       );
     } finally {
+      window.clearTimeout(timeoutId);
       inFlightRef.current = false;
       setIsSubmitting(false);
     }
@@ -371,6 +445,8 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
     setTouched({});
     setSubmitError('');
     setSubmittedData(null);
+    formStartedAtRef.current = Date.now();
+    idemKeyRef.current = makeIdempotencyKey();
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
@@ -386,9 +462,11 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
     fileName: selectedFile?.name,
   };
 
-  const directFallbackMailto = `mailto:${BUSINESS_EMAIL_ADDRESS}?subject=${encodeURIComponent(
-    `B2B Inquiry${formData.companyName.trim() ? ` | ${formData.companyName.trim()}` : ''}`
-  )}&body=${encodeURIComponent(buildB2BWhatsAppFallbackMessage(fallbackPayload))}`;
+  const directFallbackMailto = buildMailtoUrl(
+    BUSINESS_EMAIL_ADDRESS,
+    `B2B Inquiry${formData.companyName.trim() ? ` | ${formData.companyName.trim()}` : ''}`,
+    buildB2BWhatsAppFallbackMessage(fallbackPayload)
+  );
 
   const directFallbackWhatsApp = buildB2BWhatsAppFallbackUrl(fallbackPayload);
 
@@ -401,7 +479,6 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
     >
       <div className="container">
         <div className="inquiry-grid">
-          {/* Left Column: Context, Trust Points, Showcase */}
           <div className="inquiry-context">
             <span className="eyebrow">{eyebrowText}</span>
             <h2 className="section-title">{headingText}</h2>
@@ -414,7 +491,7 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
                 </div>
                 <div>
                   <strong>Custom Manufacturing</strong>
-                  <span>Engineered to your brand's specifications</span>
+                  <span>Engineered to your brand&apos;s specifications</span>
                 </div>
               </div>
               <div className="inquiry-trust-item">
@@ -441,9 +518,10 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
               <img
                 src={asideImageSrc}
                 alt={asideImageAlt}
-                width={1248}
-                height={832}
+                width={1200}
+                height={800}
                 loading="lazy"
+                decoding="async"
                 className="inquiry-showcase-img"
               />
               <div className="inquiry-showcase-overlay">
@@ -453,7 +531,6 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
             </div>
           </div>
 
-          {/* Right Column: Inquiry Form Card */}
           <div className="inquiry-form-card card-premium">
             {submittedData ? (
               <div
@@ -540,7 +617,6 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
                   <p className="form-subtitle">Complete the details below for a prompt quotation.</p>
                 </div>
 
-                {/* Hidden honeypot field for basic automated spam filtering */}
                 <div className="form-honeypot-field" aria-hidden="true">
                   <label htmlFor="inquiry-website">Website</label>
                   <input
@@ -576,7 +652,6 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
                 )}
 
                 <div className="form-grid-2">
-                  {/* Full Name */}
                   <div className="form-group">
                     <label htmlFor="inquiry-fullName" className="form-label">
                       Full Name <span className="required-star">*</span>
@@ -585,22 +660,25 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
                       type="text"
                       id="inquiry-fullName"
                       name="fullName"
+                      maxLength={120}
+                      autoComplete="name"
                       value={formData.fullName}
                       onChange={handleChange}
                       onBlur={handleBlur}
                       placeholder="e.g. Vikram Mehta"
                       className={`form-input ${touched.fullName && errors.fullName ? 'form-input-error' : ''}`}
+                      aria-invalid={Boolean(touched.fullName && errors.fullName)}
+                      aria-describedby={touched.fullName && errors.fullName ? 'inquiry-fullName-err' : undefined}
                       required
                       disabled={isSubmitting}
                     />
                     {touched.fullName && errors.fullName && (
-                      <span className="form-error-msg">
+                      <span id="inquiry-fullName-err" className="form-error-msg">
                         <AlertCircle size={13} /> {errors.fullName}
                       </span>
                     )}
                   </div>
 
-                  {/* Company Name */}
                   <div className="form-group">
                     <label htmlFor="inquiry-companyName" className="form-label">
                       Company / Brand Name <span className="required-star">*</span>
@@ -609,16 +687,20 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
                       type="text"
                       id="inquiry-companyName"
                       name="companyName"
+                      maxLength={160}
+                      autoComplete="organization"
                       value={formData.companyName}
                       onChange={handleChange}
                       onBlur={handleBlur}
                       placeholder="e.g. Elegance Events Pvt Ltd"
                       className={`form-input ${touched.companyName && errors.companyName ? 'form-input-error' : ''}`}
+                      aria-invalid={Boolean(touched.companyName && errors.companyName)}
+                      aria-describedby={touched.companyName && errors.companyName ? 'inquiry-companyName-err' : undefined}
                       required
                       disabled={isSubmitting}
                     />
                     {touched.companyName && errors.companyName && (
-                      <span className="form-error-msg">
+                      <span id="inquiry-companyName-err" className="form-error-msg">
                         <AlertCircle size={13} /> {errors.companyName}
                       </span>
                     )}
@@ -626,7 +708,6 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
                 </div>
 
                 <div className="form-grid-2">
-                  {/* Work Email */}
                   <div className="form-group">
                     <label htmlFor="inquiry-workEmail" className="form-label">
                       Work Email <span className="required-star">*</span>
@@ -635,22 +716,25 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
                       type="email"
                       id="inquiry-workEmail"
                       name="workEmail"
+                      maxLength={254}
+                      autoComplete="email"
                       value={formData.workEmail}
                       onChange={handleChange}
                       onBlur={handleBlur}
                       placeholder="vikram@company.com"
                       className={`form-input ${touched.workEmail && errors.workEmail ? 'form-input-error' : ''}`}
+                      aria-invalid={Boolean(touched.workEmail && errors.workEmail)}
+                      aria-describedby={touched.workEmail && errors.workEmail ? 'inquiry-workEmail-err' : undefined}
                       required
                       disabled={isSubmitting}
                     />
                     {touched.workEmail && errors.workEmail && (
-                      <span className="form-error-msg">
+                      <span id="inquiry-workEmail-err" className="form-error-msg">
                         <AlertCircle size={13} /> {errors.workEmail}
                       </span>
                     )}
                   </div>
 
-                  {/* Phone / WhatsApp */}
                   <div className="form-group">
                     <label htmlFor="inquiry-phone" className="form-label">
                       Phone / WhatsApp Number <span className="required-star">*</span>
@@ -659,16 +743,20 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
                       type="tel"
                       id="inquiry-phone"
                       name="phone"
+                      maxLength={24}
+                      autoComplete="tel"
                       value={formData.phone}
                       onChange={handleChange}
                       onBlur={handleBlur}
                       placeholder="+91 98765 43210"
                       className={`form-input ${touched.phone && errors.phone ? 'form-input-error' : ''}`}
+                      aria-invalid={Boolean(touched.phone && errors.phone)}
+                      aria-describedby={touched.phone && errors.phone ? 'inquiry-phone-err' : undefined}
                       required
                       disabled={isSubmitting}
                     />
                     {touched.phone && errors.phone && (
-                      <span className="form-error-msg">
+                      <span id="inquiry-phone-err" className="form-error-msg">
                         <AlertCircle size={13} /> {errors.phone}
                       </span>
                     )}
@@ -676,7 +764,6 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
                 </div>
 
                 <div className="form-grid-2">
-                  {/* Product Category */}
                   <div className="form-group">
                     <label htmlFor="inquiry-category" className="form-label">
                       Product Category <span className="required-star">*</span>
@@ -688,38 +775,28 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
                       onChange={handleChange}
                       onBlur={handleBlur}
                       className={`form-select ${touched.category && errors.category ? 'form-input-error' : ''}`}
+                      aria-invalid={Boolean(touched.category && errors.category)}
+                      aria-describedby={touched.category && errors.category ? 'inquiry-category-err' : undefined}
                       required
                       disabled={isSubmitting}
                     >
                       <option value="">Select Category</option>
-                      {formData.category &&
-                        ![
-                          'Luxury Wedding Boxes',
-                          'Festive Packaging',
-                          'Corporate Hampers',
-                          'Acrylic Products',
-                          'Signage & Displays',
-                          'Custom MDF Products',
-                          'Other / Custom Project',
-                        ].includes(formData.category) && (
-                          <option value={formData.category}>{formData.category}</option>
-                        )}
-                      <option value="Luxury Wedding Boxes">Luxury Wedding Boxes</option>
-                      <option value="Festive Packaging">Festive Packaging</option>
-                      <option value="Corporate Hampers">Corporate Hampers</option>
-                      <option value="Acrylic Products">Acrylic Products</option>
-                      <option value="Signage & Displays">Signage &amp; Displays</option>
-                      <option value="Custom MDF Products">Custom MDF Products</option>
-                      <option value="Other / Custom Project">Other / Custom Project</option>
+                      {formData.category && !STANDARD_CATEGORIES.includes(formData.category) && (
+                        <option value={formData.category}>{formData.category}</option>
+                      )}
+                      {STANDARD_CATEGORIES.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
                     </select>
                     {touched.category && errors.category && (
-                      <span className="form-error-msg">
+                      <span id="inquiry-category-err" className="form-error-msg">
                         <AlertCircle size={13} /> {errors.category}
                       </span>
                     )}
                   </div>
 
-                  {/* Estimated Quantity */}
                   <div className="form-group">
                     <label htmlFor="inquiry-quantity" className="form-label">
                       Estimated Quantity <span className="required-star">*</span>
@@ -731,6 +808,8 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
                       onChange={handleChange}
                       onBlur={handleBlur}
                       className={`form-select ${touched.quantity && errors.quantity ? 'form-input-error' : ''}`}
+                      aria-invalid={Boolean(touched.quantity && errors.quantity)}
+                      aria-describedby={touched.quantity && errors.quantity ? 'inquiry-quantity-err' : undefined}
                       required
                       disabled={isSubmitting}
                     >
@@ -742,14 +821,13 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
                       <option value="Not decided yet">Not decided yet</option>
                     </select>
                     {touched.quantity && errors.quantity && (
-                      <span className="form-error-msg">
+                      <span id="inquiry-quantity-err" className="form-error-msg">
                         <AlertCircle size={13} /> {errors.quantity}
                       </span>
                     )}
                   </div>
                 </div>
 
-                {/* Delivery Date */}
                 <div className="form-group">
                   <label htmlFor="inquiry-deliveryDate" className="form-label">
                     Required Delivery Date <span className="form-label-optional">(Optional)</span>
@@ -758,20 +836,22 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
                     type="date"
                     id="inquiry-deliveryDate"
                     name="deliveryDate"
+                    min={minDeliveryDate || undefined}
                     value={formData.deliveryDate}
                     onChange={handleChange}
                     onBlur={handleBlur}
                     className={`form-input ${touched.deliveryDate && errors.deliveryDate ? 'form-input-error' : ''}`}
+                    aria-invalid={Boolean(touched.deliveryDate && errors.deliveryDate)}
+                    aria-describedby={touched.deliveryDate && errors.deliveryDate ? 'inquiry-deliveryDate-err' : undefined}
                     disabled={isSubmitting}
                   />
                   {touched.deliveryDate && errors.deliveryDate && (
-                    <span className="form-error-msg">
+                    <span id="inquiry-deliveryDate-err" className="form-error-msg">
                       <AlertCircle size={13} /> {errors.deliveryDate}
                     </span>
                   )}
                 </div>
 
-                {/* Requirements */}
                 <div className="form-group">
                   <label htmlFor="inquiry-requirements" className="form-label">
                     Customization Requirements &amp; Project Details
@@ -780,6 +860,7 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
                     id="inquiry-requirements"
                     name="requirements"
                     rows={3}
+                    maxLength={4000}
                     value={formData.requirements}
                     onChange={handleChange}
                     placeholder="Describe dimensions, branding details, box compartments, material preference, or special packaging needs..."
@@ -788,10 +869,9 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
                   />
                 </div>
 
-                {/* File Upload Reference */}
                 <div className="form-group">
                   <label htmlFor="inquiry-file" className="form-label">
-                    Artwork or Reference File <span className="form-label-optional">(Optional, Max 10MB)</span>
+                    Artwork or Reference File <span className="form-label-optional">(Optional, Max 8 MB)</span>
                   </label>
                   <div className="file-upload-box">
                     <input
@@ -799,8 +879,10 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
                       type="file"
                       id="inquiry-file"
                       onChange={handleFileUpload}
-                      accept={ALLOWED_INQUIRY_FILE_EXTENSIONS.join(',')}
-                      className="file-input-hidden"
+                      accept={ALLOWED_INQUIRY_FILE_ACCEPT}
+                      className="file-input-sr"
+                      aria-invalid={Boolean(errors.file)}
+                      aria-describedby={errors.file ? 'inquiry-file-err' : undefined}
                       disabled={isSubmitting}
                     />
                     <div className={`file-upload-label ${errors.file ? 'form-input-error' : ''}`}>
@@ -815,16 +897,18 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
                               </span>
                             </span>
                           ) : (
-                            <span>Click to upload design files (PDF, AI, CDR, DXF, PNG, JPG, SVG)</span>
+                            <span>
+                              Upload file (PDF, PNG, JPG, JPEG, WEBP, DOC, DOCX, AI, CDR, DXF — no SVG)
+                            </span>
                           )}
                         </div>
                       </label>
-                      {selectedFile && !isSubmitting && (
+                      {(selectedFile || errors.file) && !isSubmitting && (
                         <button
                           type="button"
                           onClick={clearSelectedFile}
                           className="file-remove-btn"
-                          aria-label="Remove selected file"
+                          aria-label={selectedFile ? 'Remove selected file' : 'Clear file error'}
                         >
                           <X size={15} />
                         </button>
@@ -832,13 +916,12 @@ export const B2BInquiryForm: React.FC<B2BInquiryFormProps> = ({
                     </div>
                   </div>
                   {errors.file && (
-                    <span className="form-error-msg">
+                    <span id="inquiry-file-err" className="form-error-msg">
                       <AlertCircle size={13} /> {errors.file}
                     </span>
                   )}
                 </div>
 
-                {/* Submit Button */}
                 <div className="form-action-row">
                   <button
                     type="submit"

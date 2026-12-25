@@ -1,25 +1,53 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { X, Shield, FileText } from 'lucide-react';
+import { BUSINESS_EMAIL } from '../utils/businessConstants';
 
 interface LegalModalProps {
   type: 'privacy' | 'terms' | null;
   onClose: () => void;
 }
 
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export const LegalModal: React.FC<LegalModalProps> = ({ type, onClose }) => {
-  React.useEffect(() => {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!type) return;
+
+    const prevFocused = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeBtnRef.current?.focus();
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault();
         onClose();
+      } else if (e.key === 'Tab' && dialogRef.current) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
-    if (type) {
-      window.addEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = 'hidden';
-    }
+
+    window.addEventListener('keydown', handleKeyDown);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = '';
+      document.body.style.overflow = prevOverflow;
+      prevFocused?.focus?.();
     };
   }, [type, onClose]);
 
@@ -28,12 +56,15 @@ export const LegalModal: React.FC<LegalModalProps> = ({ type, onClose }) => {
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div
+        ref={dialogRef}
         className="modal-container legal-modal-container card-premium"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
+        aria-labelledby="legal-modal-title"
       >
         <button
+          ref={closeBtnRef}
           type="button"
           onClick={onClose}
           className="modal-close-btn"
@@ -43,8 +74,12 @@ export const LegalModal: React.FC<LegalModalProps> = ({ type, onClose }) => {
         </button>
 
         <div className="legal-modal-header">
-          {type === 'privacy' ? <Shield size={24} className="legal-icon" /> : <FileText size={24} className="legal-icon" />}
-          <h3 className="modal-title">
+          {type === 'privacy' ? (
+            <Shield size={24} className="legal-icon" />
+          ) : (
+            <FileText size={24} className="legal-icon" />
+          )}
+          <h3 className="modal-title" id="legal-modal-title">
             {type === 'privacy' ? 'Privacy Policy' : 'Terms & Conditions'}
           </h3>
         </div>
@@ -53,7 +88,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({ type, onClose }) => {
           {type === 'privacy' ? (
             <>
               <p>
-                <strong>Effective Date:</strong> {new Date().getFullYear()}
+                <strong>Effective Date:</strong> 2026
               </p>
               <h4>1. Information Collection</h4>
               <p>
@@ -69,13 +104,13 @@ export const LegalModal: React.FC<LegalModalProps> = ({ type, onClose }) => {
               </p>
               <h4>4. Inquiries</h4>
               <p>
-                For privacy or data inquiries, contact our desk at <strong>dev@inkspyra.in</strong>.
+                For privacy or data inquiries, contact our desk at <strong>{BUSINESS_EMAIL}</strong>.
               </p>
             </>
           ) : (
             <>
               <p>
-                <strong>Effective Date:</strong> {new Date().getFullYear()}
+                <strong>Effective Date:</strong> 2026
               </p>
               <h4>1. Quotation &amp; Project Estimates</h4>
               <p>
@@ -91,7 +126,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({ type, onClose }) => {
               </p>
               <h4>4. Contact</h4>
               <p>
-                For business terms queries, contact our operations desk at <strong>dev@inkspyra.in</strong>.
+                For business terms queries, contact our operations desk at <strong>{BUSINESS_EMAIL}</strong>.
               </p>
             </>
           )}

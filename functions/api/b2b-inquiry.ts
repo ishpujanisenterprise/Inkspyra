@@ -1,15 +1,15 @@
 /**
  * Cloudflare Pages Function: POST /api/b2b-inquiry
  *
- * Secure server-side handler for Inkspyra Industries B2B inquiries.
- * - Validates fields, formats, honeypot, rate limit, and optional file uploads.
- * - Generates a collision-resistant server reference ID (INK-YYYYMMDD-XXXXXX).
- * - Sends business notification email to BUSINESS_INQUIRY_EMAIL (default: dev@inkspyra.in)
- *   via Resend REST API with Reply-To set to the customer's workEmail.
- * - Sends customer confirmation email after business email acceptance.
- * - Optionally stores uploaded file privately in R2 (INQUIRY_FILES_BUCKET binding)
- *   and attaches file bytes directly to the business email (up to 10 MB).
- * - Optionally persists inquiry metadata in D1 (INQUIRY_DB binding).
+ * Secure, non-CAPTCHA server-side handler for Inkspyra Industries B2B inquiries.
+ * - Persistent D1-backed rate limiting (with bounded in-memory isolate fallback)
+ * - Honeypot + minimum dwell-time check + strict field validation & sanitization
+ * - Duplicate-submission prevention via idempotency key & content fingerprint
+ * - Authoritative magic-byte file signature verification (SVG/HTML completely banned)
+ * - 8 MB practical safe upload limit (within Cloudflare Workers 128 MB RAM & SMTP caps)
+ * - Resend API timeout, transient retry, Idempotency-Key & safe error logging
+ * - R2 file cleanup whenever the business notification email fails
+ * - Never returns success unless business notification email is accepted
  *
  * Zero secrets are hardcoded or exposed to the browser.
  */
@@ -23,11 +23,13 @@ interface R2BucketLike {
       customMetadata?: Record<string, string>;
     }
   ): Promise<unknown>;
+  delete?(key: string): Promise<unknown>;
 }
 
 interface D1PreparedStatementLike {
   bind(...values: unknown[]): D1PreparedStatementLike;
   run(): Promise<unknown>;
+  first<T = Record<string, unknown>>(): Promise<T | null>;
 }
 
 interface D1DatabaseLike {
@@ -39,6 +41,7 @@ export interface B2BInquiryEnv {
   EMAIL_FROM?: string;
   BUSINESS_INQUIRY_EMAIL?: string;
   ALLOWED_ORIGIN?: string;
+  RATE_LIMIT_SALT?: string;
   INQUIRY_FILES_BUCKET?: R2BucketLike;
   INQUIRY_DB?: D1DatabaseLike;
 }
@@ -63,7 +66,7 @@ interface ValidatedInquiry {
 interface UploadedFileData {
   originalName: string;
   safeName: string;
-  contentType: string;
+  verifiedMime: string;
   size: number;
   bytes: Uint8Array;
 }
@@ -72,36 +75,69 @@ const DEFAULT_BUSINESS_EMAIL = 'dev@inkspyra.in';
 const DEFAULT_BUSINESS_WHATSAPP = '+91 9058885998';
 const DEFAULT_WEBSITE_URL = 'https://inkspyra.in';
 const RESEND_API_URL = 'https://api.resend.com/emails';
-const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
+const RESEND_TIMEOUT_MS = 15_000;
+const RESEND_RETRY_DELAY_MS = 450;
+
+// Practical safe limit for Cloudflare Workers 128 MB isolate RAM + inline base64 Resend attachment
+export const MAX_FILE_SIZE_BYTES = 8 * 1024 * 1024; // 8 MB raw (~10.67 MB base64)
+const MAX_MULTIPART_CONTENT_LENGTH = 9 * 1024 * 1024; // 9 MB overhead cap
+const MAX_JSON_CONTENT_LENGTH = 64 * 1024; // 64 KB
+const MAX_FORM_FIELDS = 30;
+const MIN_BOT_DWELL_MS = 1200;
 
 const ALLOWED_EXTENSIONS = [
   '.pdf',
-  '.ai',
-  '.cdr',
-  '.dxf',
   '.png',
   '.jpg',
   '.jpeg',
-  '.svg',
-];
+  '.webp',
+  '.doc',
+  '.docx',
+  '.ai',
+  '.cdr',
+  '.dxf',
+] as const;
 
-const BLOCKED_CONTENT_TYPES = new Set([
-  'text/html',
-  'application/xhtml+xml',
-  'application/javascript',
-  'text/javascript',
-  'application/x-msdownload',
-  'application/x-sh',
-  'application/x-php',
+const BLOCKED_INNER_EXTENSIONS = new Set([
+  '.svg',
+  '.svgz',
+  '.html',
+  '.htm',
+  '.xhtml',
+  '.js',
+  '.mjs',
+  '.cjs',
+  '.ts',
+  '.php',
+  '.exe',
+  '.dll',
+  '.bat',
+  '.cmd',
+  '.sh',
+  '.ps1',
+  '.vbs',
+  '.scr',
+  '.com',
+  '.msi',
+  '.jar',
+  '.zip',
+  '.xml',
 ]);
 
-// Best-effort per-isolate rate limiter (use Cloudflare WAF Rate Limiting for global enforcement)
-const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
-const RATE_LIMIT_MAX_REQUESTS = 5;
-const ipRateBuckets = new Map<string, number[]>();
+// Dual-window rate limiting: 5 per 10 min, 15 per hour per IP hash
+const RATE_SHORT_WINDOW_MS = 10 * 60 * 1000;
+const RATE_SHORT_MAX = 5;
+const RATE_LONG_WINDOW_MS = 60 * 60 * 1000;
+const RATE_LONG_MAX = 15;
+const IDEMPOTENCY_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
-const EMAIL_REGEX = /^[^\s@<>()[\]\\,;:'"]+@[^\s@<>()[\]\\,;:'"]+\.[^\s@<>()[\]\\,;:'"]{2,}$/;
-const PHONE_CHARS_REGEX = /^[\d\s+\-()]{7,18}$/;
+// Fallback in-memory stores used ONLY when INQUIRY_DB is not bound
+const fallbackRateBuckets = new Map<string, { windowStartMs: number; count: number }>();
+const fallbackIdempotency = new Map<string, { createdAtMs: number; body: Record<string, unknown> }>();
+
+const EMAIL_REGEX =
+  /^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,24}$/;
+const PHONE_CHARS_REGEX = /^\+?[\d\s\-()]{7,24}$/;
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 function jsonResponse(body: Record<string, unknown>, status: number): Response {
@@ -115,16 +151,26 @@ function jsonResponse(body: Record<string, unknown>, status: number): Response {
   });
 }
 
-function stripControlChars(input: string): string {
-  return input.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '');
+function stripControlAndZeroWidth(input: string): string {
+  return input
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    .replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '');
 }
 
 function sanitizeSingleLine(input: string, maxLength: number): string {
-  return stripControlChars(input).replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, maxLength);
+  return stripControlAndZeroWidth(input)
+    .replace(/[\r\n]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLength);
 }
 
 function sanitizeMultiline(input: string, maxLength: number): string {
-  return stripControlChars(input).replace(/\r\n/g, '\n').trim().slice(0, maxLength);
+  return stripControlAndZeroWidth(input)
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .trim()
+    .slice(0, maxLength);
 }
 
 function escapeHtml(value: string): string {
@@ -136,24 +182,179 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function sanitizeFileName(rawName: string): string {
-  const base = rawName.split(/[\\/]/).pop() || 'attachment';
-  const cleaned = stripControlChars(base)
-    .replace(/[^a-zA-Z0-9._-]/g, '_')
-    .replace(/_{2,}/g, '_')
-    .replace(/^\.+/, '');
-  return (cleaned || 'attachment').slice(0, 120);
+function extractExtension(fileName: string): string {
+  const base = fileName.trim().split(/[\\/]/).pop() || '';
+  const idx = base.lastIndexOf('.');
+  if (idx <= 0 || idx === base.length - 1) return '';
+  return base.slice(idx).toLowerCase();
 }
 
-function hasAllowedExtension(fileName: string): boolean {
-  const lower = fileName.toLowerCase();
-  return ALLOWED_EXTENSIONS.some((ext) => lower.endsWith(ext));
+function sanitizeFileNamePreservingExt(rawName: string): string {
+  const base = rawName.split(/[\\/]/).pop() || 'attachment';
+  const cleaned = stripControlAndZeroWidth(base)
+    .replace(/[^a-zA-Z0-9._-]/g, '_')
+    .replace(/_{2,}/g, '_')
+    .replace(/\.{2,}/g, '.')
+    .replace(/^\.+/, '');
+
+  const dotIdx = cleaned.lastIndexOf('.');
+  if (dotIdx <= 0 || dotIdx === cleaned.length - 1) {
+    return (cleaned || 'attachment').slice(0, 120);
+  }
+  const ext = cleaned.slice(dotIdx).toLowerCase();
+  const maxStemLen = Math.max(1, 120 - ext.length);
+  const stem = cleaned.slice(0, dotIdx).slice(0, maxStemLen) || 'attachment';
+  return `${stem}${ext}`;
+}
+
+function isAllowedFileName(fileName: string): { ok: boolean; ext: string; reason?: string } {
+  const base = fileName.trim().split(/[\\/]/).pop() || '';
+  if (!base || base.startsWith('.') || fileName.includes('..') || /[\u0000]/.test(fileName)) {
+    return { ok: false, ext: '', reason: 'Invalid filename.' };
+  }
+  const lower = base.toLowerCase();
+  if (lower.endsWith('.svg') || lower.endsWith('.svgz') || lower.includes('.svg.')) {
+    return { ok: false, ext: '.svg', reason: 'SVG files are not permitted for security reasons.' };
+  }
+  const parts = lower.split('.');
+  for (let i = 1; i < parts.length - 1; i++) {
+    if (BLOCKED_INNER_EXTENSIONS.has(`.${parts[i]}`)) {
+      return { ok: false, ext: '', reason: 'Filenames with nested executable or script extensions are not permitted.' };
+    }
+  }
+  const ext = extractExtension(lower);
+  if (!ALLOWED_EXTENSIONS.includes(ext as (typeof ALLOWED_EXTENSIONS)[number])) {
+    return {
+      ok: false,
+      ext,
+      reason:
+        'Unsupported file type. Please upload PDF, PNG, JPG, JPEG, WEBP, DOC, DOCX, AI, CDR, or DXF files. SVG is not allowed.',
+    };
+  }
+  return { ok: true, ext };
+}
+
+function bytesStartsWith(bytes: Uint8Array, prefix: number[]): boolean {
+  if (bytes.length < prefix.length) return false;
+  for (let i = 0; i < prefix.length; i++) {
+    if (bytes[i] !== prefix[i]) return false;
+  }
+  return true;
+}
+
+function bytesToAsciiSample(bytes: Uint8Array, maxBytes = 8192): string {
+  const slice = bytes.subarray(0, Math.min(bytes.length, maxBytes));
+  return new TextDecoder('utf-8', { fatal: false }).decode(slice);
+}
+
+/**
+ * Detects SVG, HTML, or embedded script payloads regardless of filename or Content-Type.
+ */
+function containsSvgOrActiveMarkup(bytes: Uint8Array): boolean {
+  const head = bytesToAsciiSample(bytes, 16384).toLowerCase();
+  const tail =
+    bytes.length > 16384
+      ? new TextDecoder('utf-8', { fatal: false }).decode(bytes.subarray(bytes.length - 4096)).toLowerCase()
+      : '';
+  const sample = head + '\n' + tail;
+  return (
+    /<svg[\s>/]/.test(sample) ||
+    /xmlns\s*=\s*["']http:\/\/www\.w3\.org\/2000\/svg["']/.test(sample) ||
+    /<!doctype\s+svg/.test(sample) ||
+    /<!doctype\s+html/.test(sample) ||
+    /<html[\s>/]/.test(sample) ||
+    /<script[\s>/]/.test(sample) ||
+    /<\?php/.test(sample)
+  );
+}
+
+/**
+ * Authoritative magic-byte / signature validation mapped strictly by extension.
+ * Returns verified MIME type or null if file content does not match the claimed format.
+ */
+function verifyMagicBytes(ext: string, bytes: Uint8Array): string | null {
+  if (bytes.length === 0) return null;
+
+  // Never permit SVG/HTML/script markup disguised as any format (e.g., fake PNG/JPG/DXF/PDF)
+  if (containsSvgOrActiveMarkup(bytes)) {
+    return null;
+  }
+
+  switch (ext) {
+    case '.pdf':
+      return bytesStartsWith(bytes, [0x25, 0x50, 0x44, 0x46, 0x2d]) // %PDF-
+        ? 'application/pdf'
+        : null;
+    case '.png':
+      return bytesStartsWith(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+        ? 'image/png'
+        : null;
+    case '.jpg':
+    case '.jpeg':
+      return bytesStartsWith(bytes, [0xff, 0xd8, 0xff]) ? 'image/jpeg' : null;
+    case '.webp': {
+      const riff = bytesStartsWith(bytes, [0x52, 0x49, 0x46, 0x46]); // RIFF
+      const webp =
+        bytes.length >= 12 &&
+        bytes[8] === 0x57 &&
+        bytes[9] === 0x45 &&
+        bytes[10] === 0x42 &&
+        bytes[11] === 0x50; // WEBP
+      return riff && webp ? 'image/webp' : null;
+    }
+    case '.doc':
+      // Legacy OLE2 Compound File Binary Format
+      return bytesStartsWith(bytes, [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])
+        ? 'application/msword'
+        : null;
+    case '.docx': {
+      // OOXML ZIP container with [Content_Types].xml and word/ directory marker
+      if (!bytesStartsWith(bytes, [0x50, 0x4b, 0x03, 0x04])) return null;
+      const sample = new TextDecoder('latin1').decode(bytes.subarray(0, Math.min(bytes.length, 65536)));
+      return sample.includes('[Content_Types].xml') && sample.includes('word/')
+        ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        : null;
+    }
+    case '.ai': {
+      // PDF-based Adobe Illustrator OR legacy EPS/PostScript AI
+      if (bytesStartsWith(bytes, [0x25, 0x50, 0x44, 0x46, 0x2d])) return 'application/postscript';
+      const head = bytesToAsciiSample(bytes, 128);
+      return head.startsWith('%!PS-Adobe') ? 'application/postscript' : null;
+    }
+    case '.cdr': {
+      // Modern ZIP-based CDR or legacy RIFF CDR
+      if (bytesStartsWith(bytes, [0x50, 0x4b, 0x03, 0x04])) return 'application/octet-stream';
+      const riff = bytesStartsWith(bytes, [0x52, 0x49, 0x46, 0x46]);
+      const isCdr =
+        bytes.length >= 12 && bytes[8] === 0x43 && bytes[9] === 0x44 && bytes[10] === 0x52;
+      return riff && isCdr ? 'application/octet-stream' : null;
+    }
+    case '.dxf': {
+      // ASCII DXF starts with group code 0 / SECTION or comment 999 (reject binary executables)
+      const head = bytesToAsciiSample(bytes, 4096);
+      const isBinaryJunk = bytes.subarray(0, Math.min(bytes.length, 512)).includes(0x00);
+      if (isBinaryJunk) return null;
+      return /\bSECTION\b/.test(head) && (/\bHEADER\b/.test(head) || /\bENTITIES\b/.test(head))
+        ? 'application/dxf'
+        : null;
+    }
+    default:
+      return null;
+  }
 }
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+async function sha256Hex(input: string): Promise<string> {
+  const data = new TextEncoder().encode(input);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
 }
 
 function generateReferenceId(now: Date): string {
@@ -165,10 +366,14 @@ function generateReferenceId(now: Date): string {
   }).formatToParts(now);
 
   const year = istParts.find((p) => p.type === 'year')?.value || String(now.getUTCFullYear());
-  const month = istParts.find((p) => p.type === 'month')?.value || String(now.getUTCMonth() + 1).padStart(2, '0');
-  const day = istParts.find((p) => p.type === 'day')?.value || String(now.getUTCDate()).padStart(2, '0');
+  const month =
+    istParts.find((p) => p.type === 'month')?.value ||
+    String(now.getUTCMonth() + 1).padStart(2, '0');
+  const day =
+    istParts.find((p) => p.type === 'day')?.value || String(now.getUTCDate()).padStart(2, '0');
 
-  const randBytes = new Uint8Array(3);
+  // 5 random bytes (40 bits -> >1 trillion unique IDs/day)
+  const randBytes = new Uint8Array(5);
   crypto.getRandomValues(randBytes);
   const suffix = Array.from(randBytes)
     .map((b) => b.toString(16).padStart(2, '0'))
@@ -191,38 +396,166 @@ function formatSubmissionDateIST(now: Date): string {
 
 function uint8ToBase64(bytes: Uint8Array): string {
   const chunkSize = 0x8000;
-  let binary = '';
+  const parts: string[] = [];
   for (let i = 0; i < bytes.length; i += chunkSize) {
-    const chunk = bytes.subarray(i, i + chunkSize);
-    binary += String.fromCharCode(...chunk);
+    parts.push(String.fromCharCode(...bytes.subarray(i, i + chunkSize)));
   }
-  return btoa(binary);
+  return btoa(parts.join(''));
 }
 
-function checkRateLimit(clientKey: string, nowMs: number): boolean {
-  const windowStart = nowMs - RATE_LIMIT_WINDOW_MS;
-  const recent = (ipRateBuckets.get(clientKey) || []).filter((ts) => ts > windowStart);
+async function consumeRateWindow(
+  env: B2BInquiryEnv,
+  bucketKey: string,
+  windowMs: number,
+  maxRequests: number,
+  nowMs: number
+): Promise<boolean> {
+  if (env.INQUIRY_DB) {
+    try {
+      const existing = await env.INQUIRY_DB.prepare(
+        `SELECT window_start_ms, request_count FROM inquiry_rate_limits WHERE bucket_key = ?`
+      )
+        .bind(bucketKey)
+        .first<{ window_start_ms: number; request_count: number }>();
 
-  if (recent.length >= RATE_LIMIT_MAX_REQUESTS) {
-    ipRateBuckets.set(clientKey, recent);
-    return false;
-  }
-
-  recent.push(nowMs);
-  ipRateBuckets.set(clientKey, recent);
-
-  // Prevent unbounded map growth inside long-lived isolates
-  if (ipRateBuckets.size > 500) {
-    for (const [key, timestamps] of ipRateBuckets.entries()) {
-      const alive = timestamps.filter((ts) => ts > windowStart);
-      if (alive.length === 0) {
-        ipRateBuckets.delete(key);
-      } else {
-        ipRateBuckets.set(key, alive);
+      if (!existing || nowMs - existing.window_start_ms >= windowMs) {
+        await env.INQUIRY_DB.prepare(
+          `INSERT INTO inquiry_rate_limits (bucket_key, window_start_ms, request_count, updated_at_ms)
+           VALUES (?, ?, 1, ?)
+           ON CONFLICT(bucket_key) DO UPDATE SET window_start_ms = excluded.window_start_ms, request_count = 1, updated_at_ms = excluded.updated_at_ms`
+        )
+          .bind(bucketKey, nowMs, nowMs)
+          .run();
+        return true;
       }
+
+      if (existing.request_count >= maxRequests) {
+        return false;
+      }
+
+      await env.INQUIRY_DB.prepare(
+        `UPDATE inquiry_rate_limits SET request_count = request_count + 1, updated_at_ms = ? WHERE bucket_key = ?`
+      )
+        .bind(nowMs, bucketKey)
+        .run();
+
+      // Occasional lightweight pruning of stale entries
+      if ((nowMs & 0x1f) === 0) {
+        await env.INQUIRY_DB.prepare(`DELETE FROM inquiry_rate_limits WHERE updated_at_ms < ?`)
+          .bind(nowMs - 2 * RATE_LONG_WINDOW_MS)
+          .run();
+      }
+      return true;
+    } catch (err) {
+      console.error('Rate limit D1 lookup failed, falling back to isolate store:', String(err));
     }
   }
 
+  // Bounded in-memory fallback when INQUIRY_DB is unbound
+  const entry = fallbackRateBuckets.get(bucketKey);
+  if (!entry || nowMs - entry.windowStartMs >= windowMs) {
+    fallbackRateBuckets.set(bucketKey, { windowStartMs: nowMs, count: 1 });
+  } else if (entry.count >= maxRequests) {
+    return false;
+  } else {
+    entry.count += 1;
+  }
+
+  if (fallbackRateBuckets.size > 500) {
+    for (const [k, v] of fallbackRateBuckets.entries()) {
+      if (nowMs - v.windowStartMs >= RATE_LONG_WINDOW_MS || fallbackRateBuckets.size > 800) {
+        fallbackRateBuckets.delete(k);
+      }
+    }
+  }
+  return true;
+}
+
+async function getIdempotentResponse(
+  env: B2BInquiryEnv,
+  key: string,
+  nowMs: number
+): Promise<Record<string, unknown> | null> {
+  if (env.INQUIRY_DB) {
+    try {
+      const row = await env.INQUIRY_DB.prepare(
+        `SELECT response_json, created_at_ms FROM inquiry_idempotency WHERE idempotency_key = ?`
+      )
+        .bind(key)
+        .first<{ response_json: string; created_at_ms: number }>();
+      if (row && nowMs - row.created_at_ms <= IDEMPOTENCY_TTL_MS) {
+        return JSON.parse(row.response_json) as Record<string, unknown>;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+  const hit = fallbackIdempotency.get(key);
+  if (hit && nowMs - hit.createdAtMs <= IDEMPOTENCY_TTL_MS) {
+    return hit.body;
+  }
+  return null;
+}
+
+async function storeIdempotentResponse(
+  env: B2BInquiryEnv,
+  key: string,
+  referenceId: string,
+  body: Record<string, unknown>,
+  nowMs: number
+): Promise<void> {
+  if (env.INQUIRY_DB) {
+    try {
+      await env.INQUIRY_DB.prepare(
+        `INSERT OR REPLACE INTO inquiry_idempotency (idempotency_key, reference_id, response_json, created_at_ms)
+         VALUES (?, ?, ?, ?)`
+      )
+        .bind(key, referenceId, JSON.stringify(body), nowMs)
+        .run();
+      await env.INQUIRY_DB.prepare(`DELETE FROM inquiry_idempotency WHERE created_at_ms < ?`)
+        .bind(nowMs - IDEMPOTENCY_TTL_MS * 2)
+        .run();
+      return;
+    } catch {
+      // ignore persistence failure safely
+    }
+  }
+  fallbackIdempotency.set(key, { createdAtMs: nowMs, body });
+  if (fallbackIdempotency.size > 200) {
+    for (const [k, v] of fallbackIdempotency.entries()) {
+      if (nowMs - v.createdAtMs > IDEMPOTENCY_TTL_MS || fallbackIdempotency.size > 300) {
+        fallbackIdempotency.delete(k);
+      }
+    }
+  }
+}
+
+function isValidCalendarDate(value: string): boolean {
+  if (!DATE_REGEX.test(value)) return false;
+  const [y, m, d] = value.split('-').map(Number);
+  if (y < 2020 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
+function isTodayOrFutureIST(value: string): boolean {
+  const todayIst = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+  return value >= todayIst;
+}
+
+function isValidPhone(phone: string): boolean {
+  if (!PHONE_CHARS_REGEX.test(phone)) return false;
+  // Reject degenerate repeated punctuation or all-zero numbers
+  if (/[+\-()]{3,}/.test(phone)) return false;
+  const digits = phone.replace(/\D/g, '');
+  if (digits.length < 7 || digits.length > 15) return false;
+  if (/^(\d)\1+$/.test(digits)) return false;
   return true;
 }
 
@@ -251,9 +584,8 @@ function validateInquiryFields(raw: Record<string, string>): {
   if (!workEmail || !EMAIL_REGEX.test(workEmail)) {
     errors.workEmail = 'Please enter a valid work email address.';
   }
-  const digitsCount = phone.replace(/\D/g, '').length;
-  if (!phone || !PHONE_CHARS_REGEX.test(phone) || digitsCount < 7 || digitsCount > 15) {
-    errors.phone = 'Please enter a valid phone or WhatsApp number.';
+  if (!phone || !isValidPhone(phone)) {
+    errors.phone = 'Please enter a valid phone or WhatsApp number (7–15 digits).';
   }
   if (!category) {
     errors.category = 'Please select a product category.';
@@ -261,8 +593,12 @@ function validateInquiryFields(raw: Record<string, string>): {
   if (!quantity) {
     errors.quantity = 'Please select an estimated quantity.';
   }
-  if (deliveryDate && !DATE_REGEX.test(deliveryDate)) {
-    errors.deliveryDate = 'Please provide a valid delivery date (YYYY-MM-DD).';
+  if (deliveryDate) {
+    if (!isValidCalendarDate(deliveryDate)) {
+      errors.deliveryDate = 'Please provide a valid calendar delivery date (YYYY-MM-DD).';
+    } else if (!isTodayOrFutureIST(deliveryDate)) {
+      errors.deliveryDate = 'Delivery date cannot be in the past.';
+    }
   }
 
   if (Object.keys(errors).length > 0) {
@@ -289,11 +625,13 @@ function buildBusinessEmailHtml(params: {
   referenceId: string;
   submittedAt: string;
   data: ValidatedInquiry;
+  businessEmail: string;
   file?: UploadedFileData;
   fileStorageKey?: string;
   fileAttached: boolean;
 }): string {
-  const { referenceId, submittedAt, data, file, fileStorageKey, fileAttached } = params;
+  const { referenceId, submittedAt, data, businessEmail, file, fileStorageKey, fileAttached } =
+    params;
 
   const row = (label: string, valueHtml: string) => `
     <tr>
@@ -367,7 +705,7 @@ function buildBusinessEmailHtml(params: {
           </tr>
           <tr>
             <td style="background-color:#FBF9F5;border-top:1px solid #EAE5DC;padding:16px 28px;font-size:12px;color:#787167;">
-              Inkspyra Industries &middot; ${escapeHtml(DEFAULT_BUSINESS_EMAIL)} &middot; ${escapeHtml(DEFAULT_BUSINESS_WHATSAPP)}
+              Inkspyra Industries &middot; ${escapeHtml(businessEmail)} &middot; ${escapeHtml(DEFAULT_BUSINESS_WHATSAPP)}
             </td>
           </tr>
         </table>
@@ -514,30 +852,103 @@ function buildCustomerConfirmationText(params: {
     .join('\n');
 }
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 async function sendResendEmail(
   apiKey: string,
-  payload: Record<string, unknown>
-): Promise<{ ok: boolean; id?: string; status: number }> {
-  const response = await fetch(RESEND_API_URL, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(payload),
-  });
-
-  if (!response.ok) {
-    console.error(`Resend API returned HTTP ${response.status}`);
-    return { ok: false, status: response.status };
+  payload: Record<string, unknown>,
+  idempotencyKey?: string
+): Promise<{ ok: boolean; id?: string; status: number; timedOut?: boolean; errorCode?: string }> {
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${apiKey}`,
+    'Content-Type': 'application/json',
+  };
+  if (idempotencyKey) {
+    headers['Idempotency-Key'] = idempotencyKey;
   }
 
-  try {
-    const body = (await response.json()) as { id?: string };
-    return { ok: true, id: body.id, status: response.status };
-  } catch {
-    return { ok: true, status: response.status };
+  const maxAttempts = 2;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), RESEND_TIMEOUT_MS);
+
+    try {
+      const response = await fetch(RESEND_API_URL, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+
+      if (!response.ok) {
+        let errorCode = '';
+        let errorName = '';
+        try {
+          const errJson = (await response.json()) as { name?: string; message?: string; statusCode?: number };
+          errorName = sanitizeSingleLine(errJson.name || '', 60);
+          errorCode = sanitizeSingleLine(errJson.message || '', 160);
+        } catch {
+          // ignore non-JSON body
+        }
+        // Safe structured logging — never log secrets or customer PII
+        console.error(
+          JSON.stringify({
+            event: 'resend_api_error',
+            attempt,
+            status: response.status,
+            name: errorName || undefined,
+            detail: errorCode || undefined,
+          })
+        );
+
+        const retryable = response.status === 429 || response.status >= 500;
+        if (retryable && attempt < maxAttempts) {
+          await sleep(RESEND_RETRY_DELAY_MS);
+          continue;
+        }
+        return { ok: false, status: response.status, errorCode: errorName || `HTTP_${response.status}` };
+      }
+
+      try {
+        const body = (await response.json()) as { id?: string };
+        return { ok: true, id: body.id, status: response.status };
+      } catch {
+        return { ok: true, status: response.status };
+      }
+    } catch (err) {
+      clearTimeout(timer);
+      const isTimeout = err instanceof Error && err.name === 'AbortError';
+      console.error(
+        JSON.stringify({
+          event: 'resend_network_error',
+          attempt,
+          timedOut: isTimeout,
+          error: err instanceof Error ? err.name : 'UnknownError',
+        })
+      );
+      if (attempt < maxAttempts) {
+        await sleep(RESEND_RETRY_DELAY_MS);
+        continue;
+      }
+      return { ok: false, status: 0, timedOut: isTimeout, errorCode: isTimeout ? 'TIMEOUT' : 'NETWORK_ERROR' };
+    }
   }
+
+  return { ok: false, status: 0, errorCode: 'UNKNOWN' };
+}
+
+function isOriginPermitted(allowedOriginRaw: string, requestOrigin: string): boolean {
+  if (!allowedOriginRaw) return true;
+  const allowList = allowedOriginRaw
+    .split(',')
+    .map((o) => o.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+  if (allowList.length === 0) return true;
+  if (!requestOrigin) return false; // Fail closed when ALLOWED_ORIGIN is explicitly configured
+  return allowList.includes(requestOrigin.trim().replace(/\/+$/, ''));
 }
 
 export async function onRequest(context: PagesFunctionContext): Promise<Response> {
@@ -550,17 +961,17 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
     );
   }
 
-  // Optional origin check when ALLOWED_ORIGIN is explicitly configured
+  // Strict origin allowlist when ALLOWED_ORIGIN is configured
   const allowedOrigin = (env.ALLOWED_ORIGIN || '').trim();
   const requestOrigin = request.headers.get('Origin') || '';
-  if (allowedOrigin && requestOrigin && requestOrigin !== allowedOrigin) {
+  if (!isOriginPermitted(allowedOrigin, requestOrigin)) {
     return jsonResponse(
       { ok: false, code: 'FORBIDDEN_ORIGIN', message: 'Request origin is not permitted.' },
       403
     );
   }
 
-  // Fail safely if required email delivery credentials are not configured
+  // Fail safely if required email delivery credentials are missing
   const resendApiKey = (env.RESEND_API_KEY || '').trim();
   const emailFrom = (env.EMAIL_FROM || '').trim();
   const businessEmail = (env.BUSINESS_INQUIRY_EMAIL || DEFAULT_BUSINESS_EMAIL).trim();
@@ -570,50 +981,85 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
       {
         ok: false,
         code: 'EMAIL_NOT_CONFIGURED',
-        message:
-          'Automated email delivery is not configured on this server yet. Please contact us directly on WhatsApp (+91 9058885998) or email dev@inkspyra.in.',
+        message: `Automated email delivery is not configured on this server yet. Please contact us directly on WhatsApp (${DEFAULT_BUSINESS_WHATSAPP}) or email ${businessEmail}.`,
       },
       503
     );
   }
 
-  // Best-effort rate limit per client IP
-  const clientIp =
-    request.headers.get('CF-Connecting-IP') ||
-    request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
-    'unknown';
-  if (!checkRateLimit(clientIp, Date.now())) {
+  // Pre-check Content-Type and Content-Length before reading body into memory
+  const contentType = (request.headers.get('Content-Type') || '').toLowerCase();
+  const isMultipart = contentType.includes('multipart/form-data');
+  const isJson = contentType.includes('application/json');
+  if (!isMultipart && !isJson) {
     return jsonResponse(
       {
         ok: false,
-        code: 'RATE_LIMITED',
-        message: 'Too many inquiries submitted recently. Please wait a few minutes and try again.',
+        code: 'UNSUPPORTED_CONTENT_TYPE',
+        message: 'Please submit the form using multipart/form-data or JSON.',
       },
-      429
+      415
     );
   }
 
-  // Parse multipart/form-data (preferred, supports file uploads) or application/json
-  const contentType = (request.headers.get('Content-Type') || '').toLowerCase();
-  const rawFields: Record<string, string> = {};
+  const contentLengthHeader = request.headers.get('Content-Length');
+  if (contentLengthHeader) {
+    const contentLength = Number(contentLengthHeader);
+    const maxLen = isMultipart ? MAX_MULTIPART_CONTENT_LENGTH : MAX_JSON_CONTENT_LENGTH;
+    if (Number.isFinite(contentLength) && contentLength > maxLen) {
+      return jsonResponse(
+        {
+          ok: false,
+          code: 'PAYLOAD_TOO_LARGE',
+          message: isMultipart
+            ? 'Request exceeds the maximum allowed upload size (8 MB per file).'
+            : 'Request payload is too large.',
+        },
+        413
+      );
+    }
+  }
+
+  // Parse body safely with strict field count and single-file enforcement
+  const rawFields: Record<string, string> = Object.create(null);
   let uploadedFile: UploadedFileData | undefined;
+  let filePartCount = 0;
 
   try {
-    if (contentType.includes('multipart/form-data')) {
+    if (isMultipart) {
       const formData = await request.formData();
+      let fieldCount = 0;
 
       for (const [key, value] of formData.entries()) {
+        fieldCount += 1;
+        if (fieldCount > MAX_FORM_FIELDS) {
+          return jsonResponse(
+            { ok: false, code: 'TOO_MANY_FIELDS', message: 'Too many form fields submitted.' },
+            400
+          );
+        }
+
         if (typeof value === 'string') {
           rawFields[key] = value;
-        } else if (key === 'file' && value && typeof value.arrayBuffer === 'function' && value.size > 0) {
-          const originalName = sanitizeSingleLine(value.name || 'attachment', 180);
-          if (!hasAllowedExtension(originalName)) {
+        } else if (key === 'file' && value && typeof value.arrayBuffer === 'function') {
+          filePartCount += 1;
+          if (filePartCount > 1) {
             return jsonResponse(
               {
                 ok: false,
-                code: 'INVALID_FILE_TYPE',
-                message:
-                  'Unsupported file type. Please upload PDF, AI, CDR, DXF, PNG, JPG, JPEG, or SVG files.',
+                code: 'TOO_MANY_FILES',
+                message: 'Please attach only one file per inquiry.',
+              },
+              400
+            );
+          }
+
+          if (value.size === 0) {
+            return jsonResponse(
+              {
+                ok: false,
+                code: 'INVALID_FILE',
+                message: 'The selected file is empty.',
               },
               400
             );
@@ -624,19 +1070,41 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
               {
                 ok: false,
                 code: 'FILE_TOO_LARGE',
-                message: 'Uploaded file exceeds the 10 MB limit.',
+                message: 'Uploaded file exceeds the 8 MB limit.',
               },
               400
             );
           }
 
-          const declaredMime = (value.type || 'application/octet-stream').toLowerCase().trim();
-          if (BLOCKED_CONTENT_TYPES.has(declaredMime)) {
+          const originalName = sanitizeSingleLine(value.name || 'attachment', 180);
+          const nameCheck = isAllowedFileName(originalName);
+          if (!nameCheck.ok) {
             return jsonResponse(
               {
                 ok: false,
                 code: 'INVALID_FILE_TYPE',
-                message: 'The selected file type is not permitted.',
+                message: nameCheck.reason || 'Unsupported file type.',
+              },
+              400
+            );
+          }
+
+          // Reject explicitly declared SVG/HTML MIME types even if extension looks benign
+          const declaredMime = (value.type || '').toLowerCase().split(';')[0].trim();
+          if (
+            declaredMime === 'image/svg+xml' ||
+            declaredMime === 'text/html' ||
+            declaredMime === 'application/xhtml+xml' ||
+            declaredMime === 'application/javascript' ||
+            declaredMime === 'text/javascript' ||
+            declaredMime === 'application/x-php' ||
+            declaredMime === 'application/x-msdownload'
+          ) {
+            return jsonResponse(
+              {
+                ok: false,
+                code: 'INVALID_FILE_TYPE',
+                message: 'SVG, HTML, and executable files are not permitted.',
               },
               400
             );
@@ -648,7 +1116,21 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
               {
                 ok: false,
                 code: 'INVALID_FILE',
-                message: 'Uploaded file is empty or exceeds the 10 MB limit.',
+                message: 'Uploaded file is empty or exceeds the 8 MB limit.',
+              },
+              400
+            );
+          }
+
+          const bytes = new Uint8Array(arrayBuffer);
+          const verifiedMime = verifyMagicBytes(nameCheck.ext, bytes);
+          if (!verifiedMime) {
+            return jsonResponse(
+              {
+                ok: false,
+                code: 'FILE_CONTENT_MISMATCH',
+                message:
+                  'File content could not be verified or contains disallowed markup (such as SVG or HTML). Please upload a valid PDF, PNG, JPG, WEBP, DOC, DOCX, AI, CDR, or DXF file.',
               },
               400
             );
@@ -656,38 +1138,50 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
 
           uploadedFile = {
             originalName,
-            safeName: sanitizeFileName(originalName),
-            contentType: declaredMime,
-            size: arrayBuffer.byteLength,
-            bytes: new Uint8Array(arrayBuffer),
+            safeName: sanitizeFileNamePreservingExt(originalName),
+            verifiedMime,
+            size: bytes.byteLength,
+            bytes,
           };
         }
       }
-    } else if (contentType.includes('application/json')) {
-      const jsonBody = (await request.json()) as Record<string, unknown>;
-      for (const [key, value] of Object.entries(jsonBody || {})) {
+    } else {
+      const rawText = await request.text();
+      if (rawText.length > MAX_JSON_CONTENT_LENGTH) {
+        return jsonResponse(
+          { ok: false, code: 'PAYLOAD_TOO_LARGE', message: 'Request payload is too large.' },
+          413
+        );
+      }
+      const parsed = JSON.parse(rawText) as unknown;
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return jsonResponse(
+          { ok: false, code: 'INVALID_PAYLOAD', message: 'Invalid JSON object payload.' },
+          400
+        );
+      }
+      const entries = Object.entries(parsed as Record<string, unknown>);
+      if (entries.length > MAX_FORM_FIELDS) {
+        return jsonResponse(
+          { ok: false, code: 'TOO_MANY_FIELDS', message: 'Too many form fields submitted.' },
+          400
+        );
+      }
+      for (const [key, value] of entries) {
         if (typeof value === 'string') {
           rawFields[key] = value;
         }
       }
-    } else {
-      return jsonResponse(
-        {
-          ok: false,
-          code: 'UNSUPPORTED_CONTENT_TYPE',
-          message: 'Please submit the form using multipart/form-data or JSON.',
-        },
-        415
-      );
     }
-  } catch {
+  } catch (err) {
+    console.error(JSON.stringify({ event: 'payload_parse_error', error: String(err) }));
     return jsonResponse(
       { ok: false, code: 'INVALID_PAYLOAD', message: 'Unable to read submitted form data.' },
       400
     );
   }
 
-  // Honeypot spam check (hidden `website` field should always remain empty)
+  // Honeypot check (hidden `website` field should always remain empty)
   if ((rawFields.website || '').trim().length > 0) {
     return jsonResponse(
       { ok: false, code: 'SPAM_DETECTED', message: 'Submission could not be processed.' },
@@ -695,7 +1189,23 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
     );
   }
 
-  // Server-side validation
+  // Subtle minimum dwell-time check (only enforced if client sends `formStartedAt`)
+  const nowMs = Date.now();
+  if (rawFields.formStartedAt) {
+    const startedAt = Number(rawFields.formStartedAt);
+    if (Number.isFinite(startedAt) && startedAt > 0 && nowMs - startedAt < MIN_BOT_DWELL_MS) {
+      return jsonResponse(
+        {
+          ok: false,
+          code: 'SUBMITTED_TOO_FAST',
+          message: 'Please review your inquiry details before submitting.',
+        },
+        400
+      );
+    }
+  }
+
+  // Server-side validation BEFORE charging rate-limit bucket for honest typos
   const { errors, data } = validateInquiryFields(rawFields);
   if (!data || Object.keys(errors).length > 0) {
     return jsonResponse(
@@ -709,19 +1219,71 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
     );
   }
 
-  const now = new Date();
+  // Persistent D1-backed dual-window IP rate limit (salted SHA-256 hash — no raw IPs stored)
+  const rawIp = request.headers.get('CF-Connecting-IP')?.trim() || 'unknown';
+  const ipHash = await sha256Hex(`${env.RATE_LIMIT_SALT || 'inkspyra-rl-v1'}:${rawIp}`);
+  const allowedShort = await consumeRateWindow(
+    env,
+    `s:${ipHash}`,
+    RATE_SHORT_WINDOW_MS,
+    RATE_SHORT_MAX,
+    nowMs
+  );
+  const allowedLong = allowedShort
+    ? await consumeRateWindow(env, `l:${ipHash}`, RATE_LONG_WINDOW_MS, RATE_LONG_MAX, nowMs)
+    : false;
+
+  if (!allowedShort || !allowedLong) {
+    return jsonResponse(
+      {
+        ok: false,
+        code: 'RATE_LIMITED',
+        message:
+          'Too many inquiries submitted recently. Please wait a few minutes and try again, or reach us on WhatsApp.',
+      },
+      429
+    );
+  }
+
+  // Duplicate-submission prevention (client idempotencyKey + content fingerprint)
+  const clientIdemKey = sanitizeSingleLine(rawFields.idempotencyKey || '', 80);
+  const fingerprint = await sha256Hex(
+    [
+      data.workEmail,
+      data.companyName.toLowerCase(),
+      data.category.toLowerCase(),
+      data.quantity.toLowerCase(),
+      data.requirements.slice(0, 500).toLowerCase(),
+      uploadedFile ? `${uploadedFile.safeName}:${uploadedFile.size}` : '',
+    ].join('|')
+  );
+  const effectiveIdemKey = clientIdemKey ? `idem:${clientIdemKey}` : `fp:${fingerprint}`;
+
+  const cachedResponse = await getIdempotentResponse(env, effectiveIdemKey, nowMs);
+  if (cachedResponse) {
+    return jsonResponse({ ...cachedResponse, duplicatePrevented: true }, 200);
+  }
+  if (clientIdemKey) {
+    const fpHit = await getIdempotentResponse(env, `fp:${fingerprint}`, nowMs);
+    if (fpHit) {
+      return jsonResponse({ ...fpHit, duplicatePrevented: true }, 200);
+    }
+  }
+
+  const now = new Date(nowMs);
   const referenceId = generateReferenceId(now);
   const submittedAt = formatSubmissionDateIST(now);
 
-  // Optional private R2 upload (never publicly exposed)
+  // Optional private R2 archival with unique key (cleaned up if email fails!)
   let fileStorageKey: string | undefined;
   let fileStoredInR2 = false;
   if (uploadedFile && env.INQUIRY_FILES_BUCKET) {
     try {
-      fileStorageKey = `inquiries/${referenceId}/${uploadedFile.safeName}`;
+      const uniquePrefix = crypto.randomUUID();
+      fileStorageKey = `inquiries/${referenceId}/${uniquePrefix}-${uploadedFile.safeName}`;
       await env.INQUIRY_FILES_BUCKET.put(fileStorageKey, uploadedFile.bytes, {
         httpMetadata: {
-          contentType: uploadedFile.contentType,
+          contentType: uploadedFile.verifiedMime,
           contentDisposition: `attachment; filename="${uploadedFile.safeName}"`,
         },
         customMetadata: {
@@ -730,32 +1292,44 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
         },
       });
       fileStoredInR2 = true;
-    } catch {
+    } catch (err) {
+      console.error(JSON.stringify({ event: 'r2_upload_failed', referenceId, error: String(err) }));
       fileStorageKey = undefined;
       fileStoredInR2 = false;
     }
   }
 
-  // Prepare attachment directly on the business email via Resend
+  const cleanupUploadedFile = async () => {
+    if (fileStorageKey && fileStoredInR2 && env.INQUIRY_FILES_BUCKET?.delete) {
+      try {
+        await env.INQUIRY_FILES_BUCKET.delete(fileStorageKey);
+      } catch (err) {
+        console.error(JSON.stringify({ event: 'r2_cleanup_failed', referenceId, error: String(err) }));
+      }
+    }
+  };
+
+  // Attach verified file directly with authoritative content_type
   const attachments = uploadedFile
     ? [
         {
           filename: uploadedFile.safeName,
           content: uint8ToBase64(uploadedFile.bytes),
+          content_type: uploadedFile.verifiedMime,
         },
       ]
     : undefined;
 
-  const businessEmailSubject = `New B2B Inquiry | ${data.companyName} | Inkspyra Industries`;
   const businessPayload: Record<string, unknown> = {
     from: emailFrom,
     to: [businessEmail],
     reply_to: data.workEmail,
-    subject: businessEmailSubject,
+    subject: `New B2B Inquiry | ${data.companyName} | Inkspyra Industries`,
     html: buildBusinessEmailHtml({
       referenceId,
       submittedAt,
       data,
+      businessEmail,
       file: uploadedFile,
       fileStorageKey,
       fileAttached: Boolean(attachments),
@@ -773,38 +1347,33 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
     businessPayload.attachments = attachments;
   }
 
-  // Step 1: Send business inquiry notification email
-  let businessSendResult: { ok: boolean; id?: string; status: number };
-  try {
-    businessSendResult = await sendResendEmail(resendApiKey, businessPayload);
-  } catch {
-    return jsonResponse(
-      {
-        ok: false,
-        code: 'EMAIL_SEND_FAILED',
-        message:
-          'We could not deliver your inquiry right now due to a mail service error. Please try again or reach us directly on WhatsApp.',
-      },
-      502
-    );
-  }
+  // Step 1: Send business notification email (must succeed before reporting success)
+  const businessSendResult = await sendResendEmail(
+    resendApiKey,
+    businessPayload,
+    `${referenceId}-business`
+  );
 
   if (!businessSendResult.ok) {
+    await cleanupUploadedFile();
+    const isTimeout = Boolean(businessSendResult.timedOut);
     return jsonResponse(
       {
         ok: false,
-        code: 'EMAIL_PROVIDER_REJECTED',
-        message:
-          'Our email service could not accept your inquiry right now. Please try again shortly or contact us directly on WhatsApp or email.',
+        code: isTimeout ? 'EMAIL_TIMEOUT' : 'EMAIL_PROVIDER_REJECTED',
+        message: isTimeout
+          ? 'The email service took too long to respond. Please try again or reach us directly on WhatsApp.'
+          : 'We could not deliver your inquiry right now due to a mail service error. Please try again shortly or reach us directly on WhatsApp or email.',
       },
-      502
+      isTimeout ? 504 : 502
     );
   }
 
-  // Step 2: Send customer confirmation email ONLY after business email was accepted
+  // Step 2: Send customer confirmation email ONLY after business email acceptance
   let confirmationEmailAccepted = false;
-  try {
-    const confirmResult = await sendResendEmail(resendApiKey, {
+  const confirmResult = await sendResendEmail(
+    resendApiKey,
+    {
       from: emailFrom,
       to: [data.workEmail],
       reply_to: businessEmail,
@@ -823,13 +1392,12 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
         fileName: uploadedFile?.originalName,
         businessEmail,
       }),
-    });
-    confirmationEmailAccepted = confirmResult.ok;
-  } catch {
-    confirmationEmailAccepted = false;
-  }
+    },
+    `${referenceId}-confirm`
+  );
+  confirmationEmailAccepted = confirmResult.ok;
 
-  // Optional persistent storage in Cloudflare D1 if INQUIRY_DB binding exists
+  // Optional persistent storage in Cloudflare D1
   let persisted = false;
   if (env.INQUIRY_DB) {
     try {
@@ -838,8 +1406,8 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
           reference_id, submitted_at, source, full_name, company_name,
           work_email, phone, category, quantity, delivery_date, requirements,
           file_name, file_size, file_content_type, file_storage_key,
-          business_email_accepted, confirmation_email_accepted
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          business_email_accepted, confirmation_email_accepted, resend_message_id
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
         .bind(
           referenceId,
@@ -855,30 +1423,35 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
           data.requirements || null,
           uploadedFile?.originalName || null,
           uploadedFile?.size || null,
-          uploadedFile?.contentType || null,
+          uploadedFile?.verifiedMime || null,
           fileStorageKey || null,
           1,
-          confirmationEmailAccepted ? 1 : 0
+          confirmationEmailAccepted ? 1 : 0,
+          businessSendResult.id || null
         )
         .run();
       persisted = true;
-    } catch {
+    } catch (err) {
+      console.error(JSON.stringify({ event: 'd1_insert_failed', referenceId, error: String(err) }));
       persisted = false;
     }
   }
 
-  return jsonResponse(
-    {
-      ok: true,
-      referenceId,
-      submittedAt,
-      businessEmailAccepted: true,
-      confirmationEmailAccepted,
-      fileReceived: Boolean(uploadedFile),
-      fileAttachedToEmail: Boolean(attachments),
-      fileStoredInR2,
-      persisted,
-    },
-    200
-  );
+  const responsePayload = {
+    ok: true,
+    referenceId,
+    submittedAt,
+    businessEmailAccepted: true,
+    confirmationEmailAccepted,
+    fileReceived: Boolean(uploadedFile),
+    fileAttachedToEmail: Boolean(attachments),
+    fileStoredInR2,
+    persisted,
+  };
+
+  // Store idempotency cache for duplicate-submission protection
+  await storeIdempotentResponse(env, effectiveIdemKey, referenceId, responsePayload, nowMs);
+  await storeIdempotentResponse(env, `fp:${fingerprint}`, referenceId, responsePayload, nowMs);
+
+  return jsonResponse(responsePayload, 200);
 }
